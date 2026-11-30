@@ -1,7 +1,7 @@
 # PRODUCT.md — rio-profile
 
 - **Subject**: Personal developer & photography profile for **Nguyễn Tấn Lực** (`lcnguyn06` / **Rio**).
-- **Location & Role**: Software Developer based in Quận 12, Hồ Chí Minh, Việt Nam.
+- **Location & Role**: Software Developer based in Trung Mỹ Tây, Hồ Chí Minh, Việt Nam.
 - **Philosophy**: "Sống chậm, sống thật" — noticing quiet daily moments, night/street walks, and Sony photography.
 - **Secret Birthday (Puzzle Target)**: `29 - 12 - 2006` (hidden by default; unlocked via Birthday Decryption mini-game).
 - **Hobbies**: Cầu lông, Nghe nhạc, Đi bộ, Nhiếp ảnh (Sony camera).

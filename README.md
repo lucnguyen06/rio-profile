@@ -5,7 +5,7 @@ Profile page cá nhân theo phong cách **Sony Viewfinder × Dark Bento**.
 ## Tính năng
 
 - **Sony Viewfinder × Dark Bento** — Thanh telemetry HUD (giờ Việt Nam, trạng thái đồng bộ Lanyard), khung ngắm máy ảnh và bố cục Bento responsive
-- **Discord Presence & Badges** — Kết nối Lanyard API hiển thị trạng thái Discord/Spotify thời gian thực cùng huy hiệu từ `data/badges/`
+- **Discord Presence & Badges** — Kết nối Lanyard API hiển thị trạng thái Discord/Spotify (kèm ảnh bìa vinyl & tiến trình phát) cùng huy hiệu từ `data/badges/`
 - **Avatar Decorations** — Tự động dùng trang trí Discord hoặc xoay ảnh trang trí từ `data/decoration/`, kèm nút **Đổi khung** thủ công
 - **Giải Mã Sinh Nhật Rio** — Mini-game đoán ngày sinh nhật (`6` lượt, gợi ý Higher/Lower theo từng ô Ngày/Tháng/Năm, 3 gợi ý tăng dần), mở khóa thiệp bí mật, badge và bộ đếm ngược realtime
 - **Sở thích tương tác & Liên hệ** — Chuyển đổi chi tiết sở thích (Cầu lông, Nghe nhạc, Đi bộ, Nhiếp ảnh) và liên kết mạng xã hội / copy email nhanh

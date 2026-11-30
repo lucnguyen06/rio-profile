@@ -49,9 +49,9 @@ const HOBBIES = {
   },
   walk: {
     title: 'Đi bộ',
-    exif: 'ROUTE · QUẬN 12',
+    exif: 'ROUTE · TRUNG MỸ TÂY',
     desc: 'Đi bộ thư giãn, khám phá và tận hưởng không gian xung quanh. Mỗi bước chân đều mang một câu chuyện.',
-    specs: ['Zone: Quận 12, SG', 'Pace: Sống chậm', 'Bonus: Bắt khoảnh khắc'],
+    specs: ['Zone: Trung Mỹ Tây, HCM', 'Pace: Sống chậm', 'Bonus: Bắt khoảnh khắc'],
     povs: [
       'POV: Đi bộ không cần vội, tự nhiên thấy góc quán cũ với ánh đèn vàng rất đẹp.',
       'POV: Sống chậm giúp nhận ra mấy chi tiết nhỏ mà bình thường lướt qua mất.',
