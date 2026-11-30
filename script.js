@@ -75,6 +75,12 @@ const BIRTHDAY_HINTS = [
   'Thuộc thế hệ Gen Z cuối 2k6 (năm 2006).',
 ];
 
+const BIRTHDAY_NOTES = [
+  '"Cảm ơn bạn đã ghé qua góc nhỏ của Rio. Chúc bạn luôn giữ được sự bình yên trong những điều giản dị nhất."',
+  '"2k6 hệ Ma Kết · Chậm một nhịp để nhìn rõ nắng, giữ lại mấy khoảnh khắc bình thường mà đáng nhớ."',
+  '"Mừng bạn check var thành công! Chúc ngày hôm nay của bạn nhẹ nhàng, nhiều năng lượng tích cực và thật chill."',
+];
+
 const statusLabels = {
   online: 'Đang online',
   idle: 'Đang rảnh',
@@ -153,8 +159,7 @@ if (!REDUCED_MOTION && window.matchMedia('(hover: hover)').matches) {
    2. Vietnam Clock, Discord Lanyard Presence & Spotify Vinyl
    ========================================================= */
 const presenceEls = {
-  avatarWrap: document.getElementById('avatar-wrap'),
-  avatar: null,
+  avatar: document.getElementById('avatar-image'),
   decoration: document.getElementById('avatar-decoration'),
   username: document.getElementById('username'),
   orb: document.getElementById('status-orb'),
@@ -173,9 +178,11 @@ const presenceEls = {
   spotifyElapsed: document.getElementById('spotify-elapsed'),
   spotifyDuration: document.getElementById('spotify-duration'),
   vibeBadge: document.getElementById('vibe-badge'),
-  displayName: document.getElementById('display-name'),
+  typingName: document.getElementById('profile-typing-name'),
   cycleDecoBtn: document.getElementById('cycle-decoration-btn'),
 };
+
+const profileTypingWords = ['RIO🌸', 'Nguyễn Tấn Lực', 'Software Developer'];
 
 let lastFetchTimestamp = 0;
 let lastFetchError = false;
@@ -237,7 +244,15 @@ function renderStatusPill(status, text) {
 }
 
 function getAvatarUrl(user) {
-  if (!user?.avatar) return '';
+  if (!user) return '';
+  if (!user.avatar) {
+    try {
+      const idx = user.id ? Number((BigInt(user.id) >> 22n) % 6n) : 0;
+      return `https://cdn.discordapp.com/embed/avatars/${idx}.png`;
+    } catch {
+      return 'https://cdn.discordapp.com/embed/avatars/0.png';
+    }
+  }
   const ext = user.avatar.startsWith('a_') ? 'gif' : 'png';
   return `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.${ext}?size=256`;
 }
@@ -259,8 +274,6 @@ function applyLocalDecoration(index, persist = false) {
   presenceEls.decoration.onerror = null;
   presenceEls.decoration.src = `./data/decoration/${filename}`;
   presenceEls.decoration.dataset.source = 'local';
-  const select = document.getElementById('bday-deco-select');
-  if (select) select.value = filename;
   if (persist) {
     try {
       localStorage.setItem(DECORATION_STORAGE_KEY, filename);
@@ -438,21 +451,13 @@ async function fetchDiscordPresence() {
     const avatarUrl = getAvatarUrl(user);
 
     const resolvedName = (user.global_name || user.display_name || '').trim();
-    if (resolvedName) presenceEls.displayName.textContent = resolvedName;
+    if (resolvedName) {
+      profileTypingWords[0] = resolvedName;
+    }
     presenceEls.username.textContent = user.username || 'lcnguyn06';
     presenceEls.customStatusLine.textContent = customStatusText || 'Sống chậm, sống thật';
     renderStatusPill(status, `${statusLabel}${clientText ? ` · ${clientText}` : ''}`);
-    if (avatarUrl) {
-      if (!presenceEls.avatar) {
-        const img = document.createElement('img');
-        img.id = 'avatar-image';
-        img.className = 'avatar-image';
-        img.alt = 'Ảnh đại diện Nguyễn Tấn Lực';
-        img.onerror = () => img.classList.add('hidden');
-        presenceEls.avatarWrap.prepend(img);
-        presenceEls.avatar = img;
-      }
-      presenceEls.avatar.classList.remove('hidden');
+    if (avatarUrl && presenceEls.avatar) {
       presenceEls.avatar.src = avatarUrl;
     }
 
@@ -479,7 +484,46 @@ async function fetchDiscordPresence() {
   }
 }
 
+function startProfileNameTyping() {
+  const target = presenceEls.typingName;
+  if (!target) return;
+
+  let wordIndex = 0;
+  let charIndex = Array.from(profileTypingWords[0]).length;
+  let deleting = true;
+
+  const tick = () => {
+    const graphemes = Array.from(profileTypingWords[wordIndex] || '');
+    target.textContent = graphemes.slice(0, charIndex).join('');
+
+    if (!deleting && charIndex < graphemes.length) {
+      charIndex += 1;
+      setTimeout(tick, 95);
+      return;
+    }
+
+    if (!deleting) {
+      deleting = true;
+      setTimeout(tick, wordIndex === 0 ? 2200 : 1300);
+      return;
+    }
+
+    if (charIndex > 0) {
+      charIndex -= 1;
+      setTimeout(tick, 55);
+      return;
+    }
+
+    deleting = false;
+    wordIndex = (wordIndex + 1) % profileTypingWords.length;
+    setTimeout(tick, 220);
+  };
+
+  setTimeout(tick, 1000);
+}
+
 presenceEls.cycleDecoBtn.addEventListener('click', cycleDecoration);
+startProfileNameTyping();
 updateVietnamClock();
 setInterval(() => {
   updateVietnamClock();
@@ -520,13 +564,15 @@ const bdayEls = {
   cdHours: document.getElementById('cd-hours'),
   cdMins: document.getElementById('cd-mins'),
   cdSecs: document.getElementById('cd-secs'),
-  decoSelect: document.getElementById('bday-deco-select'),
+  secretNote: document.getElementById('bday-secret-note'),
+  celebrateBtn: document.getElementById('bday-celebrate-btn'),
   replayBtn: document.getElementById('bday-replay-btn'),
   confettiLayer: document.getElementById('confetti-layer'),
 };
 
 let bdayAttemptsLeft = BIRTHDAY_MAX_ATTEMPTS;
 let bdayHintsRevealed = 0;
+let bdayNoteIndex = 0;
 let countdownTimer = null;
 
 function isValidCalendarDate(day, month, year) {
@@ -745,21 +791,13 @@ bdayEls.hintBtn.addEventListener('click', () => {
 
 bdayEls.retryBtn.addEventListener('click', resetBirthdayGame);
 bdayEls.replayBtn.addEventListener('click', resetBirthdayGame);
+bdayEls.celebrateBtn?.addEventListener('click', () => {
+  bdayNoteIndex = (bdayNoteIndex + 1) % BIRTHDAY_NOTES.length;
+  if (bdayEls.secretNote) bdayEls.secretNote.textContent = BIRTHDAY_NOTES[bdayNoteIndex];
+  spawnConfettiBurst();
+});
 
-function initDecorationPicker() {
-  if (!bdayEls.decoSelect) return;
-  bdayEls.decoSelect.innerHTML = DECORATIONS.map((name) => {
-    const label = name.replace(/\.png$/i, '').replace(/[-_]+/g, ' ');
-    return `<option value="${escapeHtml(name)}">${escapeHtml(label)}</option>`;
-  }).join('');
-
-  bdayEls.decoSelect.addEventListener('change', () => {
-    const idx = DECORATIONS.indexOf(bdayEls.decoSelect.value);
-    if (idx === -1) return;
-    manualDecorationActive = true;
-    applyLocalDecoration(idx, true);
-  });
-
+function restoreSavedDecoration() {
   try {
     const savedDeco = localStorage.getItem(DECORATION_STORAGE_KEY);
     const savedIndex = savedDeco ? DECORATIONS.indexOf(savedDeco) : -1;
@@ -772,7 +810,7 @@ function initDecorationPicker() {
   }
 }
 
-initDecorationPicker();
+restoreSavedDecoration();
 fetchDiscordPresence();
 
 try {

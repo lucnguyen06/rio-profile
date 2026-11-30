@@ -4,9 +4,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rio 🌸 | Nguyễn Tấn Lực · lcnguyn06</title>
+  <title>リオ🌸 | Nguyễn Tấn Lực · lcnguyn06</title>
   <meta name="description"
-    content="Nguyễn Tấn Lực (lcnguyn06 / Rio) — Gen Z Software Developer, nhiếp ảnh Sony và lối sống chậm tại Hồ Chí Minh." />
+    content="Nguyễn Tấn Lực (lcnguyn06 / リオ🌸) — Gen Z Software Developer, nhiếp ảnh Sony và lối sống chậm tại Hồ Chí Minh." />
   <meta name="theme-color" content="#07080d" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -59,7 +59,7 @@
         <!-- Gen Z Zine Strip -->
         <div class="zine-ticker" aria-label="Tóm tắt cá tính">
           <div class="zine-ticker-track">
-            <span>RIO DESU</span><i class="tick-star" aria-hidden="true">✦</i>
+            <span>リオ DESU</span><i class="tick-star" aria-hidden="true">✦</i>
             <span>GEN Z 2K6</span><i class="tick-star" aria-hidden="true">✦</i>
             <span>TRUNG MỸ TÂY · HỒ CHÍ MINH</span><i class="tick-star" aria-hidden="true">✦</i>
             <span>SONY ALPHA VIBES</span><i class="tick-star" aria-hidden="true">✦</i>
@@ -98,7 +98,7 @@
             <div class="hero-body">
               <div class="hero-identity-row">
                 <div id="avatar-wrap" class="avatar-wrap">
-                  <div id="avatar-fallback" class="avatar-fallback">L</div>
+                  <img id="avatar-image" class="avatar-image" src="https://cdn.discordapp.com/embed/avatars/0.png" alt="Ảnh đại diện Discord" />
                   <img id="avatar-decoration" class="avatar-decoration" src="./data/decoration/anime-nani.png"
                     alt="Khung trang trí avatar" />
                   <span id="status-orb" class="status-orb offline" aria-label="Trạng thái Discord"></span>
@@ -106,7 +106,7 @@
 
                 <div class="identity-meta">
                   <div class="identity-title-line">
-                    <h1 id="display-name">Nguyễn Tấn Lực</h1>
+                    <h1 id="display-name"><span id="profile-typing-name">リオ🌸</span><span class="typing-caret" aria-hidden="true">|</span></h1>
                     <button id="cycle-decoration-btn" class="deco-cycle-btn" type="button" title="Đổi khung avatar" aria-label="Đổi khung avatar tiếp theo">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
@@ -115,7 +115,7 @@
                       <span>Đổi khung</span>
                     </button>
                   </div>
-                  <p class="username">@<span id="username">lcnguyn06</span> <span class="alias-sep">·</span> <span class="alias-tag">Rio</span></p>
+                  <p class="username">@<span id="username">lcnguyn06</span> <span class="alias-sep">·</span> <span class="alias-tag">リオ🌸</span></p>
                   <p class="role-line">Software Developer · Trung Mỹ Tây, Hồ Chí Minh</p>
                 </div>
               </div>
@@ -270,15 +270,12 @@
                 </div>
               </div>
 
-              <p class="bday-secret-note">
+              <p id="bday-secret-note" class="bday-secret-note">
                 "Cảm ơn bạn đã ghé qua góc nhỏ của Rio. Chúc bạn luôn giữ được sự bình yên trong những điều giản dị nhất."
               </p>
 
               <div class="bday-unlock-footer">
-                <label class="bday-deco-picker">
-                  <span>Khung avatar</span>
-                  <select id="bday-deco-select" aria-label="Chọn khung trang trí avatar"></select>
-                </label>
+                <button id="bday-celebrate-btn" class="btn-secondary" type="button">Bắn pháo hoa · Đổi lời nhắn</button>
                 <button id="bday-replay-btn" class="btn-ghost" type="button">Chơi lại</button>
               </div>
             </div>
