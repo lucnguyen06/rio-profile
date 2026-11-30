@@ -4,9 +4,7 @@
   "description": "Nguyễn Tấn Lực | lcnguyen Profile",
   "type": "module",
   "scripts": {
-    "music:generate": "node scripts/generate-music.js",
-    "dev": "npx serve .",
-    "build:music": "npm run music:generate"
+    "dev": "npx serve ."
   },
   "devDependencies": {},
   "keywords": ["profile", "cyber-anime", "personal-page"],

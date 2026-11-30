@@ -1,112 +1,38 @@
 # Nguyễn Tấn Lực | lcnguyen Profile
 
-Profile page cá nhân theo phong cách cyber-anime, lấy cảm hứng từ dự án Takeshi.
+Profile page cá nhân theo phong cách **Sony Viewfinder × Dark Bento**.
 
 ## Tính năng
 
-- **Terminal Boot Intro** - Giao diện Windows 11 CMD giả lập với animation gõ phím
-- **Multi-tab CMD** - Hỗ trợ nhiều tab, gõ lệnh giả lập
-- **Discord Presence** - Kết nối Lanyard API để hiển thị trạng thái Discord thời gian thực
-- **Avatar Decorations** - Ảnh trang trí anime-style, xoay ngẫu nhiên mỗi 5 giây
-- **Music Player** - Trình phát nhạc nền với điều khiển play/pause, next track, volume
-- **3D Tilt Effect** - Hiệu ứng nghiêng 3D khi hover chuột
-- **Ripple Animations** - Hiệu ứng sóng khi click chuột
-- **Unity Rich Text Colorizer** - Công cụ tạo gradient màu cho Unity
-- **Responsive Design** - Tương thích mobile, tablet, desktop
-
-## Thông tin cá nhân
-
-- **Họ tên**: Nguyễn Tấn Lực
-- **Name Dev**: lcnguyn06 (Rio)
-- **Ngày sinh**: 29 - 12 - 2006
-- **Công việc**: Software Development
-- **Địa chỉ**: Quận 12, Hồ Chí Minh, Việt Nam
-
-## Sở thích
-
-- Cầu lông
-- Nghe nhạc
-- Đi bộ
-- Nhiếp ảnh
+- **Sony Viewfinder × Dark Bento** — Thanh telemetry HUD (giờ Việt Nam, trạng thái đồng bộ Lanyard), khung ngắm máy ảnh và bố cục Bento responsive
+- **Discord Presence & Badges** — Kết nối Lanyard API hiển thị trạng thái Discord/Spotify thời gian thực cùng huy hiệu từ `data/badges/`
+- **Avatar Decorations** — Tự động dùng trang trí Discord hoặc xoay ảnh trang trí từ `data/decoration/`, kèm nút **Đổi khung** thủ công
+- **Giải Mã Sinh Nhật Rio** — Mini-game đoán ngày sinh nhật (`6` lượt, gợi ý Higher/Lower theo từng ô Ngày/Tháng/Năm, 3 gợi ý tăng dần), mở khóa thiệp bí mật, badge và bộ đếm ngược realtime
+- **Sở thích tương tác & Liên hệ** — Chuyển đổi chi tiết sở thích (Cầu lông, Nghe nhạc, Đi bộ, Nhiếp ảnh) và liên kết mạng xã hội / copy email nhanh
+- **Unity Rich Text Colorizer** — Modal tạo mã màu gradient & định dạng Rich Text cho Unity UI
 
 ## Cấu trúc dự án
 
-```
+```text
 rio-profile/
-├── index.html      # Cấu trúc HTML chính
-├── styles.css      # Design system CSS
-├── script.js       # Logic JavaScript
+├── index.html      # Cấu trúc HTML Viewfinder Bento
+├── styles.css      # Design system Sony Viewfinder × Dark Bento
+├── script.js       # Logic Lanyard, Birthday mini-game, Sở thích, Colorizer
+├── PRODUCT.md      # Thông tin sản phẩm
+├── DESIGN.md       # Hệ thống thiết kế Viewfinder × Bento
 ├── README.md       # Tài liệu dự án
 └── data/
     ├── background/ # Ảnh nền (960, 1440, 1920px)
-    ├── decoration/ # Ảnh trang trí avatar anime
-    ├── music/      # File nhạc nền MP3
+    ├── decoration/ # Ảnh trang trí avatar anime/fantasy
     └── badges/     # Discord badge SVG icons
 ```
 
 ## Cách chạy
 
 ```bash
-# Cách 1: npx serve
 npx serve .
-
-# Cách 2: Python HTTP server
+# hoặc
 python -m http.server 5500
-
-# Cách 3: Mở trực tiếp
-# Double-click index.html
 ```
 
-Truy cập: `http://localhost:5500`
-
-## Tùy chỉnh
-
-### Thay đổi Discord ID
-Mở `script.js` và thay đổi:
-```javascript
-const DISCORD_USER_ID = 'YOUR_DISCORD_ID';
-```
-
-### Thay đổi thông tin cá nhân
-- **Tên hiển thị**: Sửa `introLines` trong `script.js`
-- **Mô tả**: Sửa phần `about-card` trong `index.html`
-- **Sở thích**: Sửa phần `hobbies-grid` trong `index.html`
-- **Liên hệ**: Sửa phần `contact-card` trong `index.html`
-- **Social links**: Sửa các thuộc tính `href` trong `social-row`
-
-### Thay đổi màu sắc
-Chỉnh sửa CSS variables trong `styles.css`:
-```css
-:root {
-  --bg: #060913;       /* Màu nền */
-  --discord: #5865f2; /* Màu Discord */
-  --cyan: #35e8ff;    /* Màu cyan accent */
-  --pink: #ff4fd8;     /* Màu pink accent */
-}
-```
-
-### Thêm nhạc mới
-1. Chép file nhạc vào `data/music/`
-2. Chạy lệnh:
-```bash
-npm run music:generate
-```
-3. Tải lại trang để playlist cập nhật tự động từ `data/music/tracks.json`
-
-Nếu bạn dùng server local, có thể chạy:
-```bash
-npm run dev
-```
-
-## Công nghệ
-
-- HTML5
-- CSS3 (Glassmorphism, Animations, 3D Transform)
-- Vanilla JavaScript (ES6+)
-- Google Fonts (JetBrains Mono, Outfit)
-- Lanyard REST API (Discord Presence)
-- Web Audio API (Music Player)
-
-## Credits
-
-Design system lấy cảm hứng từ [Takeshi Cyber Profile](https://github.com/takeshi7502/pro5).
+Truy cập: `http://localhost:5500` (hoặc port tương ứng của `serve`).

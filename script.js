@@ -1,55 +1,52 @@
 const DISCORD_USER_ID = '874234386697056277';
-const MUSIC_MANIFEST_PATH = './data/music/tracks.json';
+const BIRTHDAY_TARGET = { day: 29, month: 12, year: 2006 };
+const BIRTHDAY_YEAR_RANGE = { min: 1995, max: 2015 };
+const BIRTHDAY_MAX_ATTEMPTS = 6;
+const BIRTHDAY_STORAGE_KEY = 'rio_birthday_unlocked_v1';
+const DECORATION_STORAGE_KEY = 'rio_decoration_v1';
+
 const DECORATIONS = [
+  'anime-nani.png',
   'anime-dang-yeu.png',
   'anime-do-mo-hoi.png',
   'anime-gian-du.png',
   'anime-hon-lia-kho-xac.png',
   'anime-mat-long-lanh.png',
-  'anime-nani.png',
   'anime-toa-nang-luong.png',
+  'a_57807030ab60f7ac0c4a1998aa091bbf.png',
   'fantasy-hoa-kiem.png',
   'fantasy-ma-thuat.png',
   'fantasy-tinh-linh.png',
 ];
 
-const terminalScreen = document.getElementById('terminal-screen');
-const profileScreen = document.getElementById('profile-screen');
-const enterButton = document.getElementById('enter-console-btn');
-const playToggle = document.getElementById('play-toggle');
-const playlistToggle = document.getElementById('playlist-toggle');
-const player = document.getElementById('music-player');
-const playlistPanel = document.getElementById('playlist-panel');
-const playlistItems = document.getElementById('playlist-items');
-const playlistCount = document.getElementById('playlist-count');
-const audio = document.getElementById('audio-player');
-const progressBar = document.getElementById('progress-bar');
-const volumeControl = document.getElementById('volume-control');
-const volumeToggle = document.getElementById('volume-toggle');
-const volumeSlider = document.getElementById('volume-slider');
-const cmdTabs = document.getElementById('cmd-tabs');
-const cmdNewTab = document.getElementById('cmd-new-tab');
-const cmdLog = document.getElementById('cmd-log');
-const cmdForm = document.getElementById('cmd-form');
-const cmdInput = document.getElementById('cmd-input');
-
-const presenceEls = {
-  avatar: document.getElementById('avatar-image'),
-  decoration: document.getElementById('avatar-decoration'),
-  displayName: document.getElementById('display-name'),
-  username: document.getElementById('username'),
-  orb: document.getElementById('status-orb'),
-  statusText: document.getElementById('status-text'),
-  customStatusLine: document.getElementById('custom-status-line'),
-  updated: document.getElementById('last-updated'),
-  activityCard: document.getElementById('activity-card'),
-  activityIcon: document.getElementById('activity-icon'),
-  activityName: document.getElementById('activity-name'),
-  activityDetail: document.getElementById('activity-detail'),
-  activityTime: document.getElementById('activity-time'),
-  spotifyStatus: document.getElementById('spotify-status'),
-  typingName: document.getElementById('profile-typing-name'),
+const HOBBIES = {
+  badminton: {
+    title: 'Cầu lông',
+    exif: 'COURT · PHONG TRÀO',
+    desc: 'Thể thao phong trào, rèn luyện sức khỏe và giải trí. Tôi thích những trận đấu gay cấn và tinh thần thể thao.',
+  },
+  music: {
+    title: 'Nghe nhạc',
+    exif: 'TEMPO · INDIE & LOFI',
+    desc: 'Thưởng thức âm nhạc, khám phá các thể loại mới. Indie, acoustic, lofi là những thể loại tôi yêu thích.',
+  },
+  walk: {
+    title: 'Đi bộ',
+    exif: 'ROUTE · QUẬN 12',
+    desc: 'Đi bộ thư giãn, khám phá và tận hưởng không gian xung quanh. Mỗi bước chân đều mang một câu chuyện.',
+  },
+  photo: {
+    title: 'Nhiếp ảnh',
+    exif: 'GEAR · SONY ALPHA',
+    desc: 'Ghi lại khoảnh khắc đẹp, lưu giữ kỷ niệm qua ống kính. Máy ảnh Sony là người bạn đồng hành trong những buổi dạo phố.',
+  },
 };
+
+const BIRTHDAY_HINTS = [
+  'Cung hoàng đạo: Ma Kết (Capricorn) — kiên nhẫn, thực tế và điềm tĩnh.',
+  'Rơi vào những ngày cuối cùng của năm, ngay sau dịp Giáng sinh.',
+  'Thuộc thế hệ Gen Z cuối 2k6 (năm 2006).',
+];
 
 const statusLabels = {
   online: 'Đang online',
@@ -58,249 +55,102 @@ const statusLabels = {
   offline: 'Đang offline',
 };
 
-const profileTypingWords = ['Rio🌸', 'Nguyễn Tấn Lực', 'Software developer'];
-
-function splitGraphemes(value) {
-  return Array.from(value || '');
-}
-
-function normalizeDisplayName(value, fallback = 'Nguyễn Tấn Lực') {
-  const trimmed = (value || '').trim();
-  return trimmed || fallback;
-}
-
 const activityTypes = {
-  0: { label: 'Đang chơi', icon: '🎮' },
-  1: { label: 'Đang stream', icon: '📡' },
-  2: { label: 'Đang nghe', icon: '♪' },
-  3: { label: 'Đang xem', icon: '▶' },
-  5: { label: 'Đang thi đấu', icon: '⚔' },
+  0: 'Đang chơi',
+  1: 'Đang stream',
+  2: 'Đang nghe',
+  3: 'Đang xem',
+  5: 'Đang thi đấu',
 };
 
-const introLines = [
-  'C:\\Users\\lcnguyen> whoami',
-  'lcnguyen.dev',
-  '',
-  'C:\\Users\\lcnguyen> profile --boot',
-  '[OK] Loading personal interface...',
-  '[OK] Connecting Discord presence...',
-  '[OK] Preparing avatar decoration...',
-  '[OK] Mounting local music file...',
-  '',
-  'Name         : Nguyễn Tấn Lực',
-  'Alias        : lcnguyn06 - Rio',
-  'Location     : Hồ Chí Minh, Việt Nam',
-  'Passion      : Cầu lông, Nghe nhạc, Đi bộ, Nhiếp ảnh',
-  'Current Mode : Sống chậm, sống thật',
-  '',
-  'Press Enter to continue.',
-];
+const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-let activeTabId = 'boot';
-let tabCount = 1;
-let introTimer;
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  }[char]));
+}
+
+/* =========================================================
+   1. Vietnam Clock, Discord Lanyard Presence & Decorations
+   ========================================================= */
+const presenceEls = {
+  avatarWrap: document.getElementById('avatar-wrap'),
+  avatar: null,
+  decoration: document.getElementById('avatar-decoration'),
+  username: document.getElementById('username'),
+  orb: document.getElementById('status-orb'),
+  statusText: document.getElementById('status-text'),
+  customStatusLine: document.getElementById('custom-status-line'),
+  clock: document.getElementById('vn-clock'),
+  syncPill: document.getElementById('sync-pill'),
+  activityName: document.getElementById('activity-name'),
+  activityDetail: document.getElementById('activity-detail'),
+  activityTime: document.getElementById('activity-time'),
+  spotifyStatus: document.getElementById('spotify-status'),
+  displayName: document.getElementById('display-name'),
+  cycleDecoBtn: document.getElementById('cycle-decoration-btn'),
+};
 
 let lastFetchTimestamp = 0;
+let lastFetchError = false;
 let isFetching = false;
 let pendingFetch = false;
+let currentDecorationIndex = 0;
+let manualDecorationActive = false;
 const FETCH_INTERVAL = 4000;
+const FETCH_TIMEOUT = 8000;
 const STALE_THRESHOLD = 12000;
 
-const cmdTabsState = [
-  {
-    id: 'boot',
-    title: 'cmd',
-    log: 'Microsoft Windows [Version 11.0.22631.0000]\n(c) Microsoft Corporation. All rights reserved.\n\n',
-    input: '',
-    boot: true,
-    interactive: false,
-    typing: true,
-  },
-];
-
-function activeCmdTab() {
-  return cmdTabsState.find((tab) => tab.id === activeTabId) || cmdTabsState[0];
+function formatVietnamTime() {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: true,
+  }).formatToParts(new Date());
+  const get = (type) => parts.find((part) => part.type === type)?.value || '';
+  return `VN ${get('hour')}:${get('minute')}:${get('second')} ${get('dayPeriod')}`;
 }
 
-function renderCmdTabs() {
-  cmdTabs.innerHTML = cmdTabsState.map((tab) => `
-    <button class="cmd-tab ${tab.id === activeTabId ? 'active-tab' : ''}" type="button" data-tab-id="${tab.id}" role="tab" aria-selected="${tab.id === activeTabId}">
-      <span class="cmd-tab-title">${tab.title}</span>
-      ${cmdTabsState.length > 1 && !tab.boot ? '<span class="cmd-tab-close" data-close-tab>×</span>' : ''}
-    </button>
-  `).join('');
+function updateVietnamClock() {
+  presenceEls.clock.textContent = formatVietnamTime();
 }
 
-function renderCmdBody() {
-  const tab = activeCmdTab();
-  cmdLog.textContent = tab.log;
-  cmdLog.classList.toggle('typing', Boolean(tab.typing));
-  cmdForm.classList.toggle('hidden', !tab.interactive);
-  cmdInput.value = tab.input || '';
-}
+function updateSyncPill(state) {
+  const pill = presenceEls.syncPill;
+  if (!pill) return;
 
-function renderCmd() {
-  renderCmdTabs();
-  renderCmdBody();
-}
-
-function switchCmdTab(tabId) {
-  activeTabId = tabId;
-  renderCmd();
-  cmdInput.focus();
-}
-
-function typeIntro() {
-  const tab = activeCmdTab();
-  const prefix = tab.log;
-  const text = introLines.join('\n');
-  let index = 0;
-  introTimer = setInterval(() => {
-    tab.log = prefix + text.slice(0, index);
-    if (tab.id === activeTabId) renderCmdBody();
-    index += 1;
-    if (index > text.length) {
-      tab.typing = false;
-      clearInterval(introTimer);
-      if (tab.id === activeTabId) renderCmdBody();
-    }
-  }, 18);
-}
-renderCmd();
-typeIntro();
-
-function showScreen(screen) {
-  [terminalScreen, profileScreen].forEach((item) => item.classList.remove('active'));
-  screen.classList.add('active');
-  document.body.classList.toggle('terminal-active', screen === terminalScreen);
-  player.classList.toggle('hidden', screen !== profileScreen);
-}
-
-function typeTextForTab(tab, text, speed = 14, onDone = () => {}) {
-  let index = 0;
-  const prefix = tab.log;
-  tab.typing = true;
-  const timer = setInterval(() => {
-    tab.log = prefix + text.slice(0, index);
-    if (tab.id === activeTabId) renderCmdBody();
-    index += 1;
-    if (index > text.length) {
-      tab.typing = false;
-      clearInterval(timer);
-      onDone();
-      if (tab.id === activeTabId) renderCmdBody();
-    }
-  }, speed);
-}
-
-enterButton.addEventListener('click', enterConsole);
-document.addEventListener('keydown', (event) => {
-  if (event.key === 'Enter' && terminalScreen.classList.contains('active') && document.activeElement !== cmdInput) enterConsole();
-});
-
-function openCmdTab() {
-  const existingInteractiveTab = cmdTabsState.find((tab) => tab.interactive || tab.id === 'cmd-input-tab');
-  if (existingInteractiveTab) {
-    switchCmdTab(existingInteractiveTab.id);
+  if (state === 'error') {
+    pill.className = 'sync-pill error';
+    pill.textContent = 'lỗi kết nối';
     return;
   }
 
-  tabCount += 1;
-  const id = 'cmd-input-tab';
-  const staticHeader = [
-    'Microsoft Windows [Version 11.0.22631.0000]',
-    '(c) Microsoft Corporation. All rights reserved.',
-    '',
-  ].join('\n');
-  const tips = [
-    '\nGợi ý: nhập website như youtube.com rồi nhấn Enter để mở tab mới.',
-    'Gợi ý: thử các lệnh help, status, ping, dir, profile, clear.',
-    '',
-  ].join('\n');
-  const tab = {
-    id,
-    title: 'cmd 2',
-    log: staticHeader,
-    input: '',
-    boot: false,
-    interactive: false,
-    typing: true,
-  };
-  cmdTabsState.push(tab);
-  switchCmdTab(id);
-  typeTextForTab(tab, tips, 12, () => {
-    tab.interactive = true;
-  });
-}
-
-function closeCmdTab(tabId) {
-  if (cmdTabsState.length === 1) return;
-  const index = cmdTabsState.findIndex((tab) => tab.id === tabId);
-  if (index === -1 || cmdTabsState[index].boot) return;
-  cmdTabsState.splice(index, 1);
-  if (activeTabId === tabId) activeTabId = cmdTabsState[Math.max(0, index - 1)].id;
-  renderCmd();
-}
-
-function normalizeUrl(value) {
-  if (/^https?:\/\//i.test(value)) return value;
-  if (/^[\w-]+(\.[\w-]+)+/.test(value)) return `https://${value}`;
-  return '';
-}
-
-function fakeCommand(command) {
-  const lower = command.toLowerCase();
-  if (['help', '?'].includes(lower)) return 'Available: help, clear, profile, status, ping, dir, scan, run <anything>, or paste a URL.';
-  if (lower === 'profile') return 'Opening lcnguyn06 profile interface... done. Press Enter outside this input to continue.';
-  if (lower === 'status') return 'Profile daemon: ONLINE\nSlow living energy: 100%\nCamera: ready.\nSpotify: always on.';
-  if (lower === 'ping') return 'Pinging hanoi.walk [127.0.0.1]... Reply: time=6ms TTL=slow';
-  if (lower === 'dir') return ' Directory of C:\\Users\\lcnguyen\n\n<DIR> photos\n<DIR> playlists\n<DIR> notebooks\nprofile.exe';
-  if (lower.startsWith('run ') || lower.startsWith('npm ') || lower.startsWith('python ') || lower.startsWith('git ')) {
-    return `Executing "${command}"...\n[OK] Pretending very professionally. No errors found.`;
-  }
-  return `"${command}" is not recognized... but it looks cool, so I will allow it. ✦`;
-}
-
-cmdTabs.addEventListener('click', (event) => {
-  const tabButton = event.target.closest('.cmd-tab');
-  if (!tabButton) return;
-  const tabId = tabButton.dataset.tabId;
-  if (event.target.closest('[data-close-tab]')) closeCmdTab(tabId);
-  else switchCmdTab(tabId);
-});
-cmdNewTab.addEventListener('click', openCmdTab);
-cmdInput.addEventListener('input', () => {
-  activeCmdTab().input = cmdInput.value;
-});
-cmdForm.addEventListener('submit', (event) => {
-  event.preventDefault();
-  const tab = activeCmdTab();
-  const command = cmdInput.value.trim();
-  if (!command) return;
-  if (['cls', 'clear'].includes(command.toLowerCase())) {
-    tab.log = '';
-    tab.input = '';
-    renderCmdBody();
+  const elapsed = lastFetchTimestamp ? Date.now() - lastFetchTimestamp : 0;
+  if (lastFetchTimestamp && elapsed > STALE_THRESHOLD) {
+    pill.className = 'sync-pill stale';
+    pill.textContent = 'chậm phản hồi';
     return;
   }
-  tab.log += `${tab.log.endsWith('\n') ? '' : '\n'}C:\\Users\\lcnguyen> ${command}\n`;
-  const url = normalizeUrl(command);
-  if (url) {
-    window.open(url, '_blank', 'noopener,noreferrer');
-    tab.log += `Opening ${url} in a new tab...\n`;
-  } else {
-    tab.log += `${fakeCommand(command)}\n`;
-  }
-  tab.input = '';
-  renderCmdBody();
-});
+
+  pill.className = 'sync-pill synced';
+  pill.textContent = 'Lanyard OK';
+}
 
 function setStatusClass(status) {
   const normalized = ['online', 'idle', 'dnd', 'offline'].includes(status) ? status : 'offline';
   presenceEls.orb.className = `status-orb ${normalized}`;
-  const dot = presenceEls.statusText.querySelector('.inline-dot');
-  if (dot) dot.className = `inline-dot ${normalized}`;
   return normalized;
+}
+
+function renderStatusPill(status, text) {
+  presenceEls.statusText.innerHTML = `<span class="inline-dot ${status}"></span>${escapeHtml(text)}`;
 }
 
 function getAvatarUrl(user) {
@@ -320,10 +170,47 @@ function getDiscordDecorationUrls(user) {
   ];
 }
 
-function getEmojiText(emoji) {
-  if (!emoji) return '';
-  if (emoji.id) return `<${emoji.animated ? 'a' : ''}:${emoji.name}:${emoji.id}>`;
-  return emoji.name || '';
+function applyLocalDecoration(index, persist = false) {
+  currentDecorationIndex = (index + DECORATIONS.length) % DECORATIONS.length;
+  const filename = DECORATIONS[currentDecorationIndex];
+  presenceEls.decoration.onerror = null;
+  presenceEls.decoration.src = `./data/decoration/${filename}`;
+  presenceEls.decoration.dataset.source = 'local';
+  if (bdayEls?.decoSelect) bdayEls.decoSelect.value = filename;
+  if (persist) {
+    try {
+      localStorage.setItem(DECORATION_STORAGE_KEY, filename);
+    } catch {
+      // Ignore storage failures
+    }
+  }
+}
+
+function cycleDecoration() {
+  manualDecorationActive = true;
+  applyLocalDecoration(currentDecorationIndex + 1, true);
+}
+
+function setDiscordDecoration(urls) {
+  if (manualDecorationActive) return;
+  if (!urls.length) {
+    if (presenceEls.decoration.dataset.source !== 'local') {
+      applyLocalDecoration(Math.floor(Math.random() * DECORATIONS.length));
+    }
+    return;
+  }
+
+  let index = 0;
+  presenceEls.decoration.dataset.source = 'discord';
+  presenceEls.decoration.onerror = () => {
+    index += 1;
+    if (urls[index]) {
+      presenceEls.decoration.src = urls[index];
+    } else {
+      applyLocalDecoration(currentDecorationIndex);
+    }
+  };
+  presenceEls.decoration.src = urls[index];
 }
 
 function getElapsedText(timestamps) {
@@ -331,34 +218,31 @@ function getElapsedText(timestamps) {
   const elapsed = Math.max(0, Date.now() - timestamps.start);
   const minutes = Math.floor(elapsed / 60000);
   const hours = Math.floor(minutes / 60);
-  if (hours) return `Đã chạy ${hours}h ${minutes % 60}m`;
-  return `Đã chạy ${minutes}m`;
+  return hours ? `Đã chạy ${hours}h ${minutes % 60}m` : `Đã chạy ${minutes}m`;
 }
 
-function findCustomStatus(activities = []) {
-  return activities.find((activity) => activity.type === 4);
-}
-
-function findPrimaryActivity(activities = []) {
-  return activities.find((activity) => activity.type !== 4);
-}
-
-function describeActivity(activity, spotify) {
-  if (spotify) {
+function describeActivity(activities = [], spotifyData = null) {
+  if (spotifyData) {
     return {
-      visible: true,
-      icon: '♪',
-      name: `Spotify · ${spotify.song || 'Đang nghe nhạc'}`,
-      detail: [spotify.artist, spotify.album].filter(Boolean).join(' · ') || 'Đang phát qua Spotify.',
+      name: `Spotify · ${spotifyData.song || 'Đang nghe nhạc'}`,
+      detail: [spotifyData.artist, spotifyData.album].filter(Boolean).join(' · ') || 'Đang phát qua Spotify.',
+      time: '',
     };
   }
-  if (!activity) return { visible: false, icon: '✦', name: '', detail: '', time: '' };
-  const meta = activityTypes[activity.type] || { label: 'Hoạt động', icon: '✦' };
+
+  const activity = activities.find((item) => item.type !== 4);
+  if (!activity) {
+    return {
+      name: 'Chưa phát hiện hoạt động',
+      detail: 'Game, Spotify hoặc trình soạn thảo đang chạy sẽ hiện tại đây.',
+      time: '',
+    };
+  }
+
+  const label = activityTypes[activity.type] || 'Hoạt động';
   return {
-    visible: true,
-    icon: meta.icon,
-    name: `${meta.label} ${activity.name || ''}`.trim(),
-    detail: [activity.details, activity.state].filter(Boolean).join(' · ') || 'Hoạt động đang chạy.',
+    name: `${label} ${activity.name || ''}`.trim(),
+    detail: [activity.details, activity.state].filter(Boolean).join(' · ') || 'Đang chạy trên Discord.',
     time: getElapsedText(activity.timestamps),
   };
 }
@@ -371,130 +255,19 @@ function getClientText(data) {
   ].filter(Boolean).join(' · ');
 }
 
-function getCustomStatusText(activity) {
-  if (!activity) return '';
-  return [getEmojiText(activity.emoji), activity.state].filter(Boolean).join(' ').trim();
+function getCustomStatusText(activities = []) {
+  const custom = activities.find((item) => item.type === 4);
+  if (!custom) return '';
+  const emojiText = custom.emoji
+    ? (custom.emoji.id ? `:${custom.emoji.name}:` : custom.emoji.name || '')
+    : '';
+  return [emojiText, custom.state].filter(Boolean).join(' ').trim();
 }
-
-function updateActivityCard(activity) {
-  presenceEls.activityCard.classList.toggle('hidden', !activity.visible);
-  if (!activity.visible) return;
-  presenceEls.activityIcon.textContent = activity.icon;
-  presenceEls.activityName.textContent = activity.name;
-  presenceEls.activityDetail.textContent = activity.detail;
-  presenceEls.activityTime.textContent = activity.time;
-}
-
-function setLocalDecoration() {
-  const randomImage = DECORATIONS[Math.floor(Math.random() * DECORATIONS.length)];
-  presenceEls.decoration.src = `./data/decoration/${randomImage}`;
-  presenceEls.decoration.dataset.source = 'local';
-}
-
-function setDiscordDecoration(urls) {
-  if (!urls.length) {
-    if (presenceEls.decoration.dataset.source !== 'local') setLocalDecoration();
-    return;
-  }
-  let index = 0;
-  presenceEls.decoration.dataset.source = 'discord';
-  presenceEls.decoration.onerror = () => {
-    index += 1;
-    if (urls[index]) {
-      presenceEls.decoration.src = urls[index];
-    } else {
-      presenceEls.decoration.onerror = null;
-      setLocalDecoration();
-    }
-  };
-  presenceEls.decoration.src = urls[index];
-}
-
-function formatVietnamTime() {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Asia/Ho_Chi_Minh',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: true,
-  }).formatToParts(new Date());
-  const get = (type) => parts.find((part) => part.type === type)?.value || '';
-  return `VN ${get('hour')}:${get('minute')}:${get('second')} ${get('dayPeriod')}`;
-}
-
-function updateVietnamClock() {
-  presenceEls.updated.textContent = formatVietnamTime();
-}
-
-function updateSyncPill(state) {
-  const pill = presenceEls.updated;
-  if (!pill) return;
-
-  if (state === 'error') {
-    pill.className = 'sync-pill error';
-    pill.textContent = 'lỗi kết nối';
-    return;
-  }
-
-  const elapsed = lastFetchTimestamp ? Date.now() - lastFetchTimestamp : 0;
-
-  if (elapsed > STALE_THRESHOLD) {
-    pill.className = 'sync-pill stale';
-    pill.textContent = 'chậm phản hồi';
-  } else {
-    pill.className = 'sync-pill';
-    pill.textContent = formatVietnamTime();
-  }
-}
-
-updateVietnamClock();
-setInterval(updateVietnamClock, 1000);
-
-function startProfileNameTyping() {
-  const target = presenceEls.typingName;
-  if (!target) return;
-
-  let wordIndex = 0;
-  let charIndex = 0;
-  let deleting = false;
-
-  const tick = () => {
-    const word = profileTypingWords[wordIndex];
-    const graphemes = splitGraphemes(word);
-    target.textContent = graphemes.slice(0, charIndex).join('');
-
-    if (!deleting && charIndex < graphemes.length) {
-      charIndex += 1;
-      setTimeout(tick, 100);
-      return;
-    }
-
-    if (!deleting) {
-      deleting = true;
-      setTimeout(tick, wordIndex === 0 ? 3000 : 1150);
-      return;
-    }
-
-    if (charIndex > 0) {
-      charIndex -= 1;
-      setTimeout(tick, 60);
-      return;
-    }
-
-    deleting = false;
-    wordIndex = (wordIndex + 1) % profileTypingWords.length;
-    setTimeout(tick, 260);
-  };
-
-  tick();
-}
-
-startProfileNameTyping();
 
 async function fetchDiscordPresence() {
   if (!DISCORD_USER_ID || DISCORD_USER_ID === 'YOUR_DISCORD_ID') {
     setStatusClass('offline');
-    presenceEls.statusText.innerHTML = `<span class="inline-dot offline"></span>Chưa kết nối Discord`;
+    renderStatusPill('offline', 'Chưa kết nối Discord');
     presenceEls.customStatusLine.textContent = 'Sống chậm thôi';
     presenceEls.spotifyStatus.textContent = 'Chưa phát hiện';
     return;
@@ -506,13 +279,21 @@ async function fetchDiscordPresence() {
   }
 
   isFetching = true;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT);
 
   try {
-    const response = await fetch(`https://api.lanyard.rest/v1/users/${DISCORD_USER_ID}`, { cache: 'no-store' });
+    const response = await fetch(`https://api.lanyard.rest/v1/users/${DISCORD_USER_ID}`, {
+      cache: 'no-store',
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error(`Lanyard HTTP ${response.status}`);
+
     const payload = await response.json();
     if (!payload.success) throw new Error('Lanyard returned unsuccessful response');
 
     lastFetchTimestamp = Date.now();
+    lastFetchError = false;
     updateSyncPill('synced');
 
     const data = payload.data;
@@ -520,33 +301,46 @@ async function fetchDiscordPresence() {
     const status = setStatusClass(data.discord_status);
     const statusLabel = statusLabels[status] || 'Đang offline';
     const clientText = getClientText(data);
-    const customStatusText = getCustomStatusText(findCustomStatus(data.activities));
-    const primaryActivity = describeActivity(findPrimaryActivity(data.activities), data.listening_to_spotify ? data.spotify : null);
+    const customStatusText = getCustomStatusText(data.activities);
+    const activity = describeActivity(data.activities, data.listening_to_spotify ? data.spotify : null);
     const avatarUrl = getAvatarUrl(user);
-    const discordDecorationUrls = getDiscordDecorationUrls(user);
 
-    profileTypingWords[0] = normalizeDisplayName(user.global_name || user.display_name, 'Nguyễn Tấn Lực');
+    const resolvedName = (user.global_name || user.display_name || '').trim();
+    if (resolvedName) presenceEls.displayName.textContent = resolvedName;
     presenceEls.username.textContent = user.username || 'lcnguyn06';
-    presenceEls.customStatusLine.textContent = customStatusText || '...';
-    presenceEls.statusText.innerHTML = `<span class="inline-dot ${status}"></span>${statusLabel}${clientText ? ` - ${clientText}` : ''}`;
-    updateVietnamClock();
-    if (avatarUrl) presenceEls.avatar.src = avatarUrl;
+    presenceEls.customStatusLine.textContent = customStatusText || 'Sống chậm, sống thật';
+    renderStatusPill(status, `${statusLabel}${clientText ? ` · ${clientText}` : ''}`);
+    if (avatarUrl) {
+      if (!presenceEls.avatar) {
+        const img = document.createElement('img');
+        img.id = 'avatar-image';
+        img.className = 'avatar-image';
+        img.alt = 'Ảnh đại diện Nguyễn Tấn Lực';
+        img.onerror = () => img.classList.add('hidden');
+        presenceEls.avatarWrap.prepend(img);
+        presenceEls.avatar = img;
+      }
+      presenceEls.avatar.classList.remove('hidden');
+      presenceEls.avatar.src = avatarUrl;
+    }
 
-    setDiscordDecoration(discordDecorationUrls);
-    updateActivityCard(primaryActivity);
-
+    setDiscordDecoration(getDiscordDecorationUrls(user));
+    presenceEls.activityName.textContent = activity.name;
+    presenceEls.activityDetail.textContent = activity.detail;
+    presenceEls.activityTime.textContent = activity.time;
     presenceEls.spotifyStatus.textContent = data.listening_to_spotify && data.spotify
       ? `${data.spotify.song || 'Spotify'} · ${data.spotify.artist || 'Unknown'}`
       : 'Chưa phát hiện';
   } catch (error) {
     console.warn('Unable to retrieve Discord presence:', error);
+    lastFetchError = true;
     setStatusClass('offline');
-    presenceEls.statusText.innerHTML = `<span class="inline-dot offline"></span>Chưa thể đồng bộ Discord`;
+    renderStatusPill('offline', 'Chưa thể đồng bộ Discord');
     presenceEls.customStatusLine.textContent = 'Sống chậm thôi';
-    updateVietnamClock();
     presenceEls.spotifyStatus.textContent = 'Không rõ';
     updateSyncPill('error');
   } finally {
+    clearTimeout(timeoutId);
     isFetching = false;
     if (pendingFetch) {
       pendingFetch = false;
@@ -554,270 +348,354 @@ async function fetchDiscordPresence() {
     }
   }
 }
-fetchDiscordPresence();
+
+presenceEls.cycleDecoBtn.addEventListener('click', cycleDecoration);
+updateVietnamClock();
+setInterval(updateVietnamClock, 1000);
 setInterval(fetchDiscordPresence, FETCH_INTERVAL);
 setInterval(() => {
-  if (!lastFetchTimestamp) return;
-  if (!isFetching) updateSyncPill('synced');
+  if (!lastFetchTimestamp || isFetching || lastFetchError) return;
+  updateSyncPill('synced');
 }, 2000);
+setInterval(() => {
+  if (manualDecorationActive || presenceEls.decoration.dataset.source === 'discord') return;
+  applyLocalDecoration(currentDecorationIndex + 1);
+}, 5000);
 
-function rotateDecoration() {
-  if (presenceEls.decoration.dataset.source === 'discord') return;
-  setLocalDecoration();
+/* =========================================================
+   3. Birthday Decryption Mini-Game & Countdown
+   ========================================================= */
+const bdayEls = {
+  locked: document.getElementById('bday-locked'),
+  unlocked: document.getElementById('bday-unlocked'),
+  attemptsBadge: document.getElementById('bday-attempts-badge'),
+  form: document.getElementById('bday-form'),
+  day: document.getElementById('bday-day'),
+  month: document.getElementById('bday-month'),
+  year: document.getElementById('bday-year'),
+  submit: document.getElementById('bday-submit'),
+  hintBtn: document.getElementById('bday-hint-btn'),
+  feedback: document.getElementById('bday-feedback'),
+  hintsList: document.getElementById('bday-hints'),
+  history: document.getElementById('bday-history'),
+  failedActions: document.getElementById('bday-failed-actions'),
+  retryBtn: document.getElementById('bday-retry-btn'),
+  secretDate: document.getElementById('bday-secret-date'),
+  age: document.getElementById('bday-age'),
+  countdownLabel: document.getElementById('bday-countdown-label'),
+  cdDays: document.getElementById('cd-days'),
+  cdHours: document.getElementById('cd-hours'),
+  cdMins: document.getElementById('cd-mins'),
+  cdSecs: document.getElementById('cd-secs'),
+  decoSelect: document.getElementById('bday-deco-select'),
+  replayBtn: document.getElementById('bday-replay-btn'),
+  confettiLayer: document.getElementById('confetti-layer'),
+};
+
+let bdayAttemptsLeft = BIRTHDAY_MAX_ATTEMPTS;
+let bdayHintsRevealed = 0;
+let countdownTimer = null;
+
+function isValidCalendarDate(day, month, year) {
+  const probe = new Date(year, month - 1, day);
+  return (
+    probe.getFullYear() === year &&
+    probe.getMonth() === month - 1 &&
+    probe.getDate() === day
+  );
 }
-setInterval(rotateDecoration, 5000);
 
-const trackTitle = document.getElementById('track-title');
-const nextTrackButton = document.getElementById('next-track');
-const currentTimeEl = document.getElementById('current-time');
-const durationTimeEl = document.getElementById('duration-time');
-const tracks = [];
-let currentTrackIndex = 0;
-let playing = false;
-
-audio.volume = Number(volumeSlider.value) / 100;
-playToggle.textContent = '▶';
-player.classList.add('paused');
-
-function renderPlaylist() {
-  playlistCount.textContent = `${tracks.length} bài`;
-  playlistItems.innerHTML = tracks.map((track, index) => `
-    <button class="playlist-item ${index === currentTrackIndex ? 'active' : ''}" type="button" data-track-index="${index}">
-      <span class="playlist-item-order">${String(index + 1).padStart(2, '0')}</span>
-      <span class="playlist-item-text">
-        <strong>${track.title}</strong>
-        <span>${track.src.split('/').pop()}</span>
-      </span>
-    </button>
-  `).join('');
+function evaluateBirthdayField(guess, target, closeRange) {
+  if (guess === target) return { status: 'exact', marker: '✓' };
+  const diff = Math.abs(guess - target);
+  const arrow = guess < target ? '↑' : '↓';
+  return { status: diff <= closeRange ? 'close' : 'far', marker: arrow };
 }
 
-function setTrackError(message) {
-  trackTitle.textContent = message;
-  currentTimeEl.textContent = '0:00';
-  durationTimeEl.textContent = '0:00';
-  progressBar.style.width = '0%';
+function updateAttemptsBadge() {
+  bdayEls.attemptsBadge.textContent = `Còn ${bdayAttemptsLeft}/${BIRTHDAY_MAX_ATTEMPTS} lượt`;
 }
 
-function getRandomTrackIndex() {
-  if (!tracks.length) return 0;
-  if (tracks.length === 1) return 0;
-  return Math.floor(Math.random() * tracks.length);
+function setBirthdayInputsDisabled(disabled) {
+  [bdayEls.day, bdayEls.month, bdayEls.year, bdayEls.submit].forEach((el) => {
+    el.disabled = disabled;
+  });
 }
 
-async function loadMusicManifest() {
-  try {
-    const response = await fetch(MUSIC_MANIFEST_PATH, { cache: 'no-store' });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+function getVietnamDateParts() {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date());
+  const num = (type) => Number(parts.find((p) => p.type === type)?.value || 0);
+  return { year: num('year'), month: num('month'), day: num('day') };
+}
 
-    const data = await response.json();
-    const manifestTracks = Array.isArray(data?.tracks) ? data.tracks : [];
-
-    tracks.splice(0, tracks.length, ...manifestTracks.filter((track) => track?.title && track?.src));
-
-    if (!tracks.length) {
-      setTrackError('Chưa có file nhạc');
-      renderPlaylist();
-      return;
-    }
-
-    loadTrack(getRandomTrackIndex());
-  } catch (error) {
-    console.warn('Unable to load music manifest:', error);
-    setTrackError('Không tải được danh sách nhạc');
-    renderPlaylist();
+function updateBirthdayCountdown() {
+  const vnNow = getVietnamDateParts();
+  let age = vnNow.year - BIRTHDAY_TARGET.year;
+  if (vnNow.month < BIRTHDAY_TARGET.month || (vnNow.month === BIRTHDAY_TARGET.month && vnNow.day < BIRTHDAY_TARGET.day)) {
+    age -= 1;
   }
-}
+  bdayEls.age.textContent = `Tuổi hiện tại: ${age}`;
 
-function formatTime(seconds) {
-  if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
-  const minutes = Math.floor(seconds / 60);
-  const remaining = Math.floor(seconds % 60).toString().padStart(2, '0');
-  return `${minutes}:${remaining}`;
-}
-
-function renderTrackMeta() {
-  const track = tracks[currentTrackIndex];
-  trackTitle.textContent = track?.title || 'Chưa có bài hát';
-  currentTimeEl.textContent = formatTime(audio.currentTime);
-  durationTimeEl.textContent = formatTime(audio.duration);
-  renderPlaylist();
-}
-
-function setPlaylistOpen(isOpen) {
-  playlistPanel.classList.toggle('hidden', !isOpen);
-  playlistToggle.setAttribute('aria-expanded', String(isOpen));
-}
-
-function loadTrack(index) {
-  if (!tracks.length) {
-    trackTitle.textContent = 'Chưa có file nhạc';
-    audio.removeAttribute('src');
-    audio.load();
-    renderPlaylist();
+  const isBirthdayToday = vnNow.month === BIRTHDAY_TARGET.month && vnNow.day === BIRTHDAY_TARGET.day;
+  if (isBirthdayToday) {
+    bdayEls.countdownLabel.textContent = 'Hôm nay là sinh nhật Rio!';
+    bdayEls.cdDays.textContent = '00';
+    bdayEls.cdHours.textContent = '00';
+    bdayEls.cdMins.textContent = '00';
+    bdayEls.cdSecs.textContent = '00';
     return;
   }
 
-  currentTrackIndex = (index + tracks.length) % tracks.length;
-  const track = tracks[currentTrackIndex];
-  audio.src = encodeURI(track.src);
-  audio.load();
-  progressBar.style.width = '0%';
-  currentTimeEl.textContent = '0:00';
-  durationTimeEl.textContent = '0:00';
-  renderTrackMeta();
+  let targetYear = vnNow.year;
+  if (vnNow.month > BIRTHDAY_TARGET.month || (vnNow.month === BIRTHDAY_TARGET.month && vnNow.day > BIRTHDAY_TARGET.day)) {
+    targetYear += 1;
+  }
+
+  const targetMonth = String(BIRTHDAY_TARGET.month).padStart(2, '0');
+  const targetDay = String(BIRTHDAY_TARGET.day).padStart(2, '0');
+  const targetMs = Date.parse(`${targetYear}-${targetMonth}-${targetDay}T00:00:00+07:00`);
+  const diffMs = Math.max(0, targetMs - Date.now());
+  const totalSeconds = Math.floor(diffMs / 1000);
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const mins = Math.floor((totalSeconds % 3600) / 60);
+  const secs = totalSeconds % 60;
+
+  bdayEls.countdownLabel.textContent = `Đếm ngược tới ${targetDay}/${targetMonth}/${targetYear}`;
+  bdayEls.cdDays.textContent = String(days).padStart(2, '0');
+  bdayEls.cdHours.textContent = String(hours).padStart(2, '0');
+  bdayEls.cdMins.textContent = String(mins).padStart(2, '0');
+  bdayEls.cdSecs.textContent = String(secs).padStart(2, '0');
 }
 
-function ensureTracksReady() {
-  return tracks.length > 0;
-}
-
-
-async function playCurrentTrack() {
-  if (!ensureTracksReady()) return;
-  await audio.play();
-  playing = true;
-  playToggle.textContent = '❚❚';
-  player.classList.remove('paused');
-  renderTrackMeta();
-}
-
-async function startMusic() {
-  if (!ensureTracksReady()) return;
-  try {
-    audio.volume = 0.15;
-    volumeSlider.value = 15;
-    await playCurrentTrack();
-  } catch (error) {
-    console.warn('Autoplay blocked:', error);
+function spawnConfettiBurst() {
+  if (REDUCED_MOTION || !bdayEls.confettiLayer) return;
+  bdayEls.confettiLayer.innerHTML = '';
+  const colors = ['#ff6b2b', '#2ce5d5', '#34d399', '#fbbf24', '#f3f5f8'];
+  for (let i = 0; i < 24; i += 1) {
+    const piece = document.createElement('span');
+    piece.className = 'confetti-piece';
+    piece.style.left = `${(i / 24) * 100 + Math.random() * 4}%`;
+    piece.style.background = colors[i % colors.length];
+    piece.style.animationDelay = `${Math.random() * 0.25}s`;
+    bdayEls.confettiLayer.appendChild(piece);
+    piece.addEventListener('animationend', () => piece.remove(), { once: true });
   }
 }
 
-function pauseMusic() {
-  audio.pause();
-  playing = false;
-  playToggle.textContent = '▶';
-  player.classList.add('paused');
-  renderTrackMeta();
-}
-
-function enterConsole() {
-  showScreen(profileScreen);
-  startMusic();
-}
-
-playToggle.addEventListener('click', async () => {
+function unlockBirthday(celebrate = false) {
+  bdayEls.locked.classList.add('hidden');
+  bdayEls.unlocked.classList.remove('hidden');
+  bdayEls.attemptsBadge.textContent = 'Đã mở khóa';
+  bdayEls.secretDate.textContent = `${String(BIRTHDAY_TARGET.day).padStart(2, '0')} · ${String(BIRTHDAY_TARGET.month).padStart(2, '0')} · ${BIRTHDAY_TARGET.year}`;
+  updateBirthdayCountdown();
+  clearInterval(countdownTimer);
+  countdownTimer = setInterval(updateBirthdayCountdown, 1000);
+  if (celebrate) spawnConfettiBurst();
   try {
-    if (playing) {
-      pauseMusic();
-    } else {
-      await playCurrentTrack();
+    localStorage.setItem(BIRTHDAY_STORAGE_KEY, '1');
+  } catch {
+    // Ignore storage quota or private mode failures
+  }
+}
+
+function resetBirthdayGame() {
+  clearInterval(countdownTimer);
+  bdayAttemptsLeft = BIRTHDAY_MAX_ATTEMPTS;
+  bdayHintsRevealed = 0;
+  bdayEls.unlocked.classList.add('hidden');
+  bdayEls.locked.classList.remove('hidden');
+  bdayEls.secretDate.textContent = '-- · -- · ----';
+  bdayEls.history.innerHTML = '';
+  bdayEls.hintsList.innerHTML = '';
+  bdayEls.hintsList.classList.add('hidden');
+  bdayEls.feedback.textContent = '';
+  bdayEls.failedActions.classList.add('hidden');
+  bdayEls.hintBtn.disabled = false;
+  bdayEls.hintBtn.textContent = `Gợi ý (0/${BIRTHDAY_HINTS.length})`;
+  bdayEls.form.reset();
+  setBirthdayInputsDisabled(false);
+  updateAttemptsBadge();
+  try {
+    localStorage.removeItem(BIRTHDAY_STORAGE_KEY);
+  } catch {
+    // Ignore storage failures
+  }
+}
+
+function renderGuessRow(guess, evalResult) {
+  const row = document.createElement('div');
+  row.className = 'guess-row';
+  const cells = [
+    { label: `${String(guess.day).padStart(2, '0')}`, info: evalResult.day },
+    { label: `T${String(guess.month).padStart(2, '0')}`, info: evalResult.month },
+    { label: `${guess.year}`, info: evalResult.year },
+  ];
+
+  row.innerHTML = cells.map(({ label, info }) => `
+    <span class="guess-chip ${info.status}">
+      <span>${escapeHtml(label)}</span>
+      <span>${info.marker}</span>
+    </span>
+  `).join('');
+
+  bdayEls.history.prepend(row);
+}
+
+bdayEls.form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (bdayAttemptsLeft <= 0) return;
+
+  const guess = {
+    day: Number.parseInt(bdayEls.day.value, 10),
+    month: Number.parseInt(bdayEls.month.value, 10),
+    year: Number.parseInt(bdayEls.year.value, 10),
+  };
+
+  if (
+    !Number.isInteger(guess.day) ||
+    !Number.isInteger(guess.month) ||
+    !Number.isInteger(guess.year) ||
+    guess.year < BIRTHDAY_YEAR_RANGE.min ||
+    guess.year > BIRTHDAY_YEAR_RANGE.max ||
+    !isValidCalendarDate(guess.day, guess.month, guess.year)
+  ) {
+    bdayEls.feedback.textContent = `Ngày tháng năm chưa hợp lệ (năm từ ${BIRTHDAY_YEAR_RANGE.min}–${BIRTHDAY_YEAR_RANGE.max}).`;
+    return;
+  }
+
+  const evalResult = {
+    day: evaluateBirthdayField(guess.day, BIRTHDAY_TARGET.day, 2),
+    month: evaluateBirthdayField(guess.month, BIRTHDAY_TARGET.month, 1),
+    year: evaluateBirthdayField(guess.year, BIRTHDAY_TARGET.year, 1),
+  };
+
+  renderGuessRow(guess, evalResult);
+
+  if (evalResult.day.status === 'exact' && evalResult.month.status === 'exact' && evalResult.year.status === 'exact') {
+    bdayEls.feedback.textContent = 'Chính xác!';
+    unlockBirthday(true);
+    return;
+  }
+
+  bdayAttemptsLeft -= 1;
+  updateAttemptsBadge();
+
+  if (bdayAttemptsLeft <= 0) {
+    bdayEls.feedback.textContent = 'Đã hết 6 lượt thử. Nhấn "Thử lại" để giải mã lại từ đầu.';
+    setBirthdayInputsDisabled(true);
+    bdayEls.failedActions.classList.remove('hidden');
+    return;
+  }
+
+  const matchedCount = [evalResult.day, evalResult.month, evalResult.year].filter((c) => c.status === 'exact').length;
+  bdayEls.feedback.textContent = matchedCount
+    ? `Đã khớp ${matchedCount}/3 ô — xem mũi tên gợi ý bên dưới.`
+    : 'Chưa khớp — thử điều chỉnh theo hướng mũi tên ↑ / ↓.';
+});
+
+bdayEls.hintBtn.addEventListener('click', () => {
+  if (bdayHintsRevealed >= BIRTHDAY_HINTS.length) return;
+  const item = document.createElement('li');
+  item.textContent = BIRTHDAY_HINTS[bdayHintsRevealed];
+  bdayEls.hintsList.appendChild(item);
+  bdayEls.hintsList.classList.remove('hidden');
+  bdayHintsRevealed += 1;
+  bdayEls.hintBtn.textContent = `Gợi ý (${bdayHintsRevealed}/${BIRTHDAY_HINTS.length})`;
+  if (bdayHintsRevealed >= BIRTHDAY_HINTS.length) bdayEls.hintBtn.disabled = true;
+});
+
+bdayEls.retryBtn.addEventListener('click', resetBirthdayGame);
+bdayEls.replayBtn.addEventListener('click', resetBirthdayGame);
+
+function initDecorationPicker() {
+  if (!bdayEls.decoSelect) return;
+  bdayEls.decoSelect.innerHTML = DECORATIONS.map((name) => {
+    const label = name.replace(/\.png$/i, '').replace(/[-_]+/g, ' ');
+    return `<option value="${escapeHtml(name)}">${escapeHtml(label)}</option>`;
+  }).join('');
+
+  bdayEls.decoSelect.addEventListener('change', () => {
+    const idx = DECORATIONS.indexOf(bdayEls.decoSelect.value);
+    if (idx === -1) return;
+    manualDecorationActive = true;
+    applyLocalDecoration(idx, true);
+  });
+
+  try {
+    const savedDeco = localStorage.getItem(DECORATION_STORAGE_KEY);
+    const savedIndex = savedDeco ? DECORATIONS.indexOf(savedDeco) : -1;
+    if (savedIndex !== -1) {
+      manualDecorationActive = true;
+      applyLocalDecoration(savedIndex, false);
     }
-  } catch (error) {
-    console.warn('Audio playback blocked or file missing:', error);
-    trackTitle.textContent = 'Không mở được file nhạc';
+  } catch {
+    // Ignore storage failures
   }
-});
-
-playlistToggle.addEventListener('click', (event) => {
-  event.stopPropagation();
-  setPlaylistOpen(playlistPanel.classList.contains('hidden'));
-});
-
-playlistItems.addEventListener('click', async (event) => {
-  const item = event.target.closest('[data-track-index]');
-  if (!item) return;
-
-  const nextIndex = Number(item.dataset.trackIndex);
-  if (!Number.isInteger(nextIndex)) return;
-
-  loadTrack(nextIndex);
-  try {
-    await playCurrentTrack();
-  } catch (error) {
-    console.warn('Unable to play selected track:', error);
-    trackTitle.textContent = 'Không mở được file nhạc';
-  }
-});
-
-nextTrackButton.addEventListener('click', async () => {
-  const shouldResume = playing;
-  loadTrack(currentTrackIndex + 1);
-  if (!shouldResume) return;
-  try {
-    await playCurrentTrack();
-  } catch (error) {
-    console.warn('Unable to switch track:', error);
-    trackTitle.textContent = 'Không mở được file nhạc';
-  }
-});
-
-audio.addEventListener('loadedmetadata', renderTrackMeta);
-audio.addEventListener('error', () => {
-  trackTitle.textContent = 'Không tìm thấy file nhạc';
-});
-audio.addEventListener('ended', () => {
-  loadTrack(currentTrackIndex + 1);
-  playCurrentTrack().catch((error) => console.warn('Unable to autoplay next track:', error));
-});
-audio.addEventListener('timeupdate', () => {
-  if (!audio.duration) return;
-  progressBar.style.width = `${(audio.currentTime / audio.duration) * 100}%`;
-  renderTrackMeta();
-});
-document.addEventListener('click', (event) => {
-  if (!player.contains(event.target)) {
-    setPlaylistOpen(false);
-    volumeControl.classList.remove('open');
-  }
-});
-
-let volumeAutoCloseTimer;
-
-function scheduleVolumeAutoClose() {
-  clearTimeout(volumeAutoCloseTimer);
-  if (!volumeControl.classList.contains('open')) return;
-  volumeAutoCloseTimer = setTimeout(() => {
-    volumeControl.classList.remove('open');
-  }, 2000);
 }
 
-volumeToggle.addEventListener('click', (event) => {
-  event.stopPropagation();
-  volumeControl.classList.toggle('open');
-  if (volumeControl.classList.contains('open')) {
-    volumeSlider.focus();
-    scheduleVolumeAutoClose();
-  } else {
-    clearTimeout(volumeAutoCloseTimer);
+initDecorationPicker();
+fetchDiscordPresence();
+
+try {
+  if (localStorage.getItem(BIRTHDAY_STORAGE_KEY) === '1') {
+    unlockBirthday(false);
+  }
+} catch {
+  // Ignore storage failures
+}
+
+/* =========================================================
+   4. Interactive Hobbies Switcher & Contact Helper
+   ========================================================= */
+const hobbyTabs = [...document.querySelectorAll('.hobby-tab')];
+const hobbyTitle = document.getElementById('hobby-title');
+const hobbyDesc = document.getElementById('hobby-desc');
+const hobbyExif = document.getElementById('hobby-exif');
+const copyEmailBtn = document.getElementById('copy-email-btn');
+
+hobbyTabs.forEach((tab) => {
+  tab.addEventListener('click', () => {
+    const key = tab.dataset.hobby;
+    const item = HOBBIES[key];
+    if (!item) return;
+
+    hobbyTabs.forEach((btn) => {
+      const active = btn === tab;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+
+    hobbyTitle.textContent = item.title;
+    hobbyDesc.textContent = item.desc;
+    hobbyExif.textContent = item.exif;
+  });
+});
+
+copyEmailBtn.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText('lucnguyen0562@gmail.com');
+    copyEmailBtn.textContent = 'Đã copy';
+    setTimeout(() => {
+      copyEmailBtn.textContent = 'Copy';
+    }, 1400);
+  } catch {
+    copyEmailBtn.textContent = 'Lỗi copy';
   }
 });
 
-volumeControl.addEventListener('pointermove', scheduleVolumeAutoClose);
-volumeControl.addEventListener('pointerdown', scheduleVolumeAutoClose);
-
-volumeSlider.addEventListener('input', () => {
-  const volume = Number(volumeSlider.value) / 100;
-  audio.volume = volume;
-  const icon = volume === 0 ? '🔇' : volume < 0.45 ? '🔉' : '🔊';
-  volumeToggle.textContent = icon;
-  scheduleVolumeAutoClose();
-});
-
-['page-one-link'].forEach((id) => {
-  const element = document.getElementById(id);
-  if (!element) return;
-  element.addEventListener('click', (event) => event.preventDefault());
-});
-
-renderPlaylist();
-loadMusicManifest();
-
+/* =========================================================
+   5. Unity Rich Text Colorizer Modal (HTML-safe Preview)
+   ========================================================= */
 const colorTool = {
-  page: document.getElementById('color-page'),
-  profile: document.querySelector('.profile-console'),
-  open: document.getElementById('mal-link'),
-  back: document.getElementById('color-back'),
+  modal: document.getElementById('colorizer-modal'),
+  openBtn: document.getElementById('open-colorizer-btn'),
+  closeBtn: document.getElementById('color-back'),
   text: document.getElementById('tc-input-text'),
   effect: document.getElementById('tc-effect'),
   font: document.getElementById('tc-font'),
@@ -834,22 +712,36 @@ const colorTool = {
   copy: document.getElementById('tc-copy'),
 };
 
-const botPage = {
-  page: document.getElementById('bot-page'),
-  open: document.getElementById('page-two-link'),
-  back: document.getElementById('bot-back'),
-  pageTitle: document.getElementById('bot-page-title'),
-};
-
-let activeInnerPage = null;
-
 function hexToRgb(hex) {
   const value = hex.replace('#', '');
   return [0, 2, 4].map((index) => parseInt(value.slice(index, index + 2), 16));
 }
 
 function rgbToHex([r, g, b]) {
-  return [r, g, b].map((value) => Math.max(0, Math.min(255, Math.round(value))).toString(16).padStart(2, '0')).join('').toUpperCase();
+  return [r, g, b]
+    .map((value) => Math.max(0, Math.min(255, Math.round(value))).toString(16).padStart(2, '0'))
+    .join('')
+    .toUpperCase();
+}
+
+function hslToRgb(h, s, l) {
+  const sat = s / 100;
+  const light = l / 100;
+  const c = (1 - Math.abs(2 * light - 1)) * sat;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = light - c / 2;
+  let r = 0;
+  let g = 0;
+  let b = 0;
+
+  if (h < 60) [r, g, b] = [c, x, 0];
+  else if (h < 120) [r, g, b] = [x, c, 0];
+  else if (h < 180) [r, g, b] = [0, c, x];
+  else if (h < 240) [r, g, b] = [0, x, c];
+  else if (h < 300) [r, g, b] = [x, 0, c];
+  else [r, g, b] = [c, 0, x];
+
+  return [(r + m) * 255, (g + m) * 255, (b + m) * 255];
 }
 
 function lerpColor(start, end, step, total) {
@@ -857,28 +749,25 @@ function lerpColor(start, end, step, total) {
   return start.map((value, index) => value + (end[index] - value) * ratio);
 }
 
+function lerpThreeStop(start, mid, end, index, total) {
+  const half = Math.max(1, Math.floor((total - 1) / 2));
+  return index <= half
+    ? rgbToHex(lerpColor(start, mid, index, half + 1))
+    : rgbToHex(lerpColor(mid, end, index - half, total - half));
+}
+
 function colorAt(index, total, effect) {
   const first = hexToRgb(colorTool.c1.value);
   const mid = hexToRgb(colorTool.c2.value);
   const last = hexToRgb(colorTool.c3.value);
+
   if (effect === 'solid') return rgbToHex(first);
   if (effect === 'rainbow') {
     const hue = Math.round((index / Math.max(1, total)) * 300);
-    const tmp = document.createElement('span');
-    tmp.style.color = `hsl(${hue}, 100%, 62%)`;
-    document.body.appendChild(tmp);
-    const rgb = getComputedStyle(tmp).color.match(/\d+/g).slice(0, 3).map(Number);
-    tmp.remove();
-    return rgbToHex(rgb);
+    return rgbToHex(hslToRgb(hue, 100, 62));
   }
-  if (effect === 'three') {
-    const half = Math.max(1, Math.floor((total - 1) / 2));
-    return index <= half ? rgbToHex(lerpColor(first, mid, index, half + 1)) : rgbToHex(lerpColor(mid, last, index - half, total - half));
-  }
-  if (effect === 'mirror') {
-    const half = Math.max(1, Math.floor((total - 1) / 2));
-    return index <= half ? rgbToHex(lerpColor(first, mid, index, half + 1)) : rgbToHex(lerpColor(mid, first, index - half, total - half));
-  }
+  if (effect === 'three') return lerpThreeStop(first, mid, last, index, total);
+  if (effect === 'mirror') return lerpThreeStop(first, mid, first, index, total);
   return rgbToHex(lerpColor(first, last, index, total));
 }
 
@@ -893,11 +782,13 @@ function updateColorPickState() {
     rainbow: [false, false, false],
   };
   const enabled = enabledMap[effect] || [true, true, true];
+
   colorTool.colorLabels.forEach((label, index) => {
     label.classList.toggle('disabled', !enabled[index]);
     const input = label.querySelector('input');
     if (input) input.disabled = !enabled[index];
   });
+
   colorTool.word.closest('label')?.classList.toggle('disabled', effect !== 'random');
   colorTool.word.disabled = effect !== 'random';
 }
@@ -906,32 +797,36 @@ function buildUnityRichText() {
   updateColorPickState();
   const raw = colorTool.text.value || '';
   const effect = colorTool.effect.value;
-  const tokens = effect === 'random' && colorTool.word.checked ? raw.split(/(\s+)/) : [...raw];
+  const tokens = effect === 'random' && colorTool.word.checked ? raw.split(/(\s+)/) : Array.from(raw);
   const visibleTokens = tokens.filter((token) => token.trim()).length || raw.length || 1;
   let visibleIndex = 0;
   let html = '';
   let rich = '';
 
-  tokens.forEach((token, index) => {
+  tokens.forEach((token) => {
     if (!token.trim()) {
-      html += token;
+      const safeSpace = escapeHtml(token);
+      html += safeSpace;
       rich += token;
       return;
     }
+
     const color = effect === 'random'
       ? rgbToHex([Math.random() * 255, Math.random() * 255, Math.random() * 255])
       : colorAt(visibleIndex, visibleTokens, effect);
-    html += `<span style="color:#${color}">${token}</span>`;
+
+    html += `<span style="color:#${color}">${escapeHtml(token)}</span>`;
     rich += `<color=#${color}>${token}</color>`;
     visibleIndex += 1;
   });
 
   if (colorTool.font.value) {
-    html = `<span style="font-family:${colorTool.font.value}">${html}</span>`;
+    html = `<span style="font-family:${escapeHtml(colorTool.font.value)}">${html}</span>`;
   }
   if (colorTool.size.value !== '0') {
-    html = `<span style="font-size:${colorTool.size.value}px">${html}</span>`;
-    rich = `<size=${colorTool.size.value}>${rich}</size>`;
+    const size = Number.parseInt(colorTool.size.value, 10) || 18;
+    html = `<span style="font-size:${size}px">${html}</span>`;
+    rich = `<size=${size}>${rich}</size>`;
   }
   if (colorTool.italic.checked) {
     html = `<i>${html}</i>`;
@@ -946,185 +841,43 @@ function buildUnityRichText() {
   colorTool.output.value = rich;
 }
 
-function showInnerPage(page, afterShow) {
-  if (!page) return;
-  resetCardPointer();
-  activeInnerPage?.classList.add('hidden');
-  activeInnerPage?.classList.remove('leaving');
-  activeInnerPage = page;
-  page.style.setProperty('--tilt-x', '0deg');
-  page.style.setProperty('--tilt-y', '0deg');
-  document.body.classList.add('color-page-active');
-  colorTool.profile.classList.remove('slide-to-home');
-  colorTool.profile.classList.add('slide-to-color', 'page-mode');
-  page.classList.remove('hidden', 'leaving');
-  player.classList.add('hidden');
-  afterShow?.();
-  setTimeout(() => {
-    colorTool.profile.classList.remove('slide-to-color');
-    resetCardPointer();
-  }, 760);
+function openColorizerModal() {
+  buildUnityRichText();
+  colorTool.modal.classList.remove('hidden');
+  colorTool.text.focus();
 }
 
-function hideInnerPage(page) {
-  if (!page) return;
-  resetCardPointer();
-  page.classList.add('leaving');
-  colorTool.profile.classList.remove('slide-to-color');
-  colorTool.profile.classList.add('slide-to-home');
-  setTimeout(() => {
-    document.body.classList.remove('color-page-active');
-    colorTool.profile.classList.remove('page-mode', 'slide-to-home');
-    page.classList.add('hidden');
-    page.classList.remove('leaving');
-    if (activeInnerPage === page) activeInnerPage = null;
-    player.classList.remove('hidden');
-    resetCardPointer();
-  }, 560);
+function closeColorizerModal() {
+  colorTool.modal.classList.add('hidden');
 }
 
-function showColorPage() {
-  showInnerPage(colorTool.page, buildUnityRichText);
-}
+colorTool.openBtn.addEventListener('click', openColorizerModal);
+colorTool.closeBtn.addEventListener('click', closeColorizerModal);
+colorTool.modal.addEventListener('click', (event) => {
+  if (event.target === colorTool.modal) closeColorizerModal();
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !colorTool.modal.classList.contains('hidden')) {
+    closeColorizerModal();
+  }
+});
 
-function hideColorPage() {
-  hideInnerPage(colorTool.page);
-}
-
-function showBotPage() {
-  showInnerPage(botPage.page);
-}
-
-function hideBotPage() {
-  hideInnerPage(botPage.page);
-}
-
-if (colorTool.open) colorTool.open.addEventListener('click', (event) => { event.preventDefault(); showColorPage(); });
-if (colorTool.back) colorTool.back.addEventListener('click', hideColorPage);
-if (botPage.open) botPage.open.addEventListener('click', (event) => { event.preventDefault(); showBotPage(); });
-if (botPage.back) botPage.back.addEventListener('click', hideBotPage);
 ['input', 'change'].forEach((type) => {
   ['text', 'effect', 'font', 'size', 'c1', 'c2', 'c3', 'bold', 'italic', 'word'].forEach((key) => {
     colorTool[key]?.addEventListener(type, buildUnityRichText);
   });
 });
-colorTool.copy?.addEventListener('click', async () => {
-  await navigator.clipboard.writeText(colorTool.output.value);
-  colorTool.copy.textContent = 'Đã copy!';
-  setTimeout(() => { colorTool.copy.textContent = 'Copy Unity Rich Text'; }, 1200);
+
+colorTool.copy.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(colorTool.output.value);
+    colorTool.copy.textContent = 'Đã copy!';
+    setTimeout(() => {
+      colorTool.copy.textContent = 'Copy Unity Rich Text';
+    }, 1200);
+  } catch {
+    colorTool.copy.textContent = 'Không thể copy tự động';
+  }
 });
+
 buildUnityRichText();
-
-const interactiveCard = document.querySelector('.profile-console');
-const pointerGlow = document.getElementById('pointer-glow');
-let activeTiltTarget = null;
-let rippleCooldown = 0;
-let pageRippleCooldown = 0;
-
-const CARD_RIPPLE_INTERVAL = 920;
-const PAGE_RIPPLE_INTERVAL = 1250;
-
-function updateGlobalPointer(event) {
-  document.body.style.setProperty('--pointer-x', `${event.clientX}px`);
-  document.body.style.setProperty('--pointer-y', `${event.clientY}px`);
-  document.body.classList.add('pointer-active');
-}
-
-function spawnPageRipple(event) {
-  if (document.body.classList.contains('terminal-active')) return;
-  const now = Date.now();
-  if (event.type === 'pointermove' && now - pageRippleCooldown < PAGE_RIPPLE_INTERVAL) return;
-  pageRippleCooldown = now;
-  const ripple = document.createElement('span');
-  ripple.className = 'page-ripple';
-  ripple.style.setProperty('--ripple-x', `${event.clientX}px`);
-  ripple.style.setProperty('--ripple-y', `${event.clientY}px`);
-  document.body.appendChild(ripple);
-  ripple.addEventListener('animationend', () => ripple.remove(), { once: true });
-}
-
-function getTiltTarget() {
-  if (!interactiveCard) return null;
-  if (activeInnerPage && !activeInnerPage.classList.contains('hidden')) return activeInnerPage;
-  return interactiveCard;
-}
-
-function updateCardPointer(event) {
-  const target = getTiltTarget();
-  if (!target) return;
-  if (activeTiltTarget && activeTiltTarget !== target) resetCardPointer();
-  activeTiltTarget = target;
-  const rect = target.getBoundingClientRect();
-  const x = event.clientX - rect.left;
-  const y = event.clientY - rect.top;
-  const px = x / rect.width;
-  const py = y / rect.height;
-  const tiltY = (px - 0.5) * 9;
-  const tiltX = (0.5 - py) * 9;
-  target.style.setProperty('--glow-x', `${px * 100}%`);
-  target.style.setProperty('--glow-y', `${py * 100}%`);
-  target.style.setProperty('--tilt-x', `${tiltX.toFixed(2)}deg`);
-  target.style.setProperty('--tilt-y', `${tiltY.toFixed(2)}deg`);
-  target.classList.add('interactive-hover');
-}
-
-function resetCardPointer() {
-  const target = activeTiltTarget || interactiveCard;
-  if (!target) return;
-  target.classList.remove('interactive-hover');
-  target.style.setProperty('--tilt-x', '0deg');
-  target.style.setProperty('--tilt-y', '0deg');
-  activeTiltTarget = null;
-}
-
-function spawnCardRipple(event) {
-  const target = getTiltTarget();
-  if (!target) return;
-  const now = Date.now();
-  if (event.type === 'pointermove' && now - rippleCooldown < CARD_RIPPLE_INTERVAL) return;
-  rippleCooldown = now;
-  const rect = target.getBoundingClientRect();
-  const ripple = document.createElement('span');
-  ripple.className = 'hover-ripple';
-  ripple.style.setProperty('--ripple-x', `${event.clientX - rect.left}px`);
-  ripple.style.setProperty('--ripple-y', `${event.clientY - rect.top}px`);
-  target.appendChild(ripple);
-  ripple.addEventListener('animationend', () => ripple.remove(), { once: true });
-}
-
-if (pointerGlow) {
-  document.addEventListener('pointermove', (event) => {
-    updateGlobalPointer(event);
-    spawnPageRipple(event);
-  });
-  document.addEventListener('pointerdown', (event) => {
-    updateGlobalPointer(event);
-    spawnPageRipple(event);
-  });
-  document.addEventListener('pointerleave', () => document.body.classList.remove('pointer-active'));
-}
-
-if (interactiveCard) {
-  document.addEventListener('pointermove', (event) => {
-    const target = getTiltTarget();
-    if (!target || !target.contains(event.target)) {
-      if (activeTiltTarget) resetCardPointer();
-      return;
-    }
-    updateCardPointer(event);
-    spawnCardRipple(event);
-  });
-  document.addEventListener('pointerdown', (event) => {
-    const target = getTiltTarget();
-    if (!target || !target.contains(event.target)) return;
-    spawnCardRipple(event);
-  });
-  document.addEventListener('pointerover', (event) => {
-    const target = getTiltTarget();
-    if (target && target.contains(event.target)) activeTiltTarget = target;
-  });
-  document.addEventListener('pointerout', (event) => {
-    const target = activeTiltTarget;
-    if (target && !target.contains(event.relatedTarget)) resetCardPointer();
-  });
-}

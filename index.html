@@ -6,264 +6,425 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Nguyễn Tấn Lực | lcnguyn06</title>
   <meta name="description"
-    content="Xin chào, tôi là Nguyễn Tấn Lực — lcnguyn06 (lcnguyen). Tôi là người luôn trân trọng những điều giản dị trong cuộc sống." />
-  <meta name="theme-color" content="#060913" />
+    content="Nguyễn Tấn Lực (lcnguyn06 / Rio) — Software Developer, nhiếp ảnh Sony và lối sống chậm tại Hồ Chí Minh." />
+  <meta name="theme-color" content="#07090d" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@400;500;600;700;800&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
   <link rel="icon" href="https://cdn.discordapp.com/emojis/1111630069362868244.webp" />
-
 </head>
 
-<body class="terminal-active">
-  <div class="ambient ambient-one"></div>
-  <div class="ambient ambient-two"></div>
-  <div id="pointer-glow" class="pointer-glow" aria-hidden="true"></div>
-  <div class="scanlines" aria-hidden="true"></div>
+<body>
+  <div class="bg-scrim" aria-hidden="true"></div>
 
   <main id="app-root">
-    <section id="terminal-screen" class="screen terminal-screen active" aria-label="Windows 11 command prompt intro">
-      <div class="cmd-window">
-        <div class="cmd-titlebar">
-          <div id="cmd-tabs" class="cmd-tabs" role="tablist" aria-label="CMD tabs"></div>
-          <button id="cmd-new-tab" class="cmd-plus" type="button" aria-label="Mở tab CMD mới">+</button>
-          <div class="cmd-controls" aria-hidden="true"><span>—</span><span>□</span><span>×</span></div>
-        </div>
-        <div class="cmd-body">
-          <div id="cmd-log" class="cmd-log" aria-live="polite"></div>
-          <form id="cmd-form" class="cmd-prompt-line" autocomplete="off">
-            <span>C:\Users\lcnguyen&gt;</span>
-            <input id="cmd-input" type="text" autocomplete="off" spellcheck="false" aria-label="CMD command input" />
-          </form>
-          <button id="enter-console-btn" class="cmd-continue">Join World</button>
-        </div>
-      </div>
-    </section>
-
-    <section id="profile-screen" class="screen profile-screen" aria-label="Trang hồ sơ chính">
-      <article class="profile-console glass-panel">
-
-        <div class="profile-banner">
-          <img id="banner-image" src="https://i.pinimg.com/originals/ab/90/cd/ab90cd665a40678eb76c3b80a2d5a83f.gif"
-            alt="Ảnh bìa hồ sơ" />
-          <div class="banner-glow"></div>
-        </div>
-
-        <header class="profile-header">
-          <div class="avatar-wrap">
-            <img id="avatar-image" class="avatar-image" src="" alt="Ảnh đại diện" />
-            <div id="avatar-fallback" class="avatar-fallback">L</div>
-            <img id="avatar-decoration" class="avatar-decoration" src="./data/decoration/anime-nani.png"
-              alt="Trang trí avatar" />
-            <span id="status-orb" class="status-orb offline" aria-label="Trạng thái Discord"></span>
+    <!-- Sony Viewfinder × Dark Bento Profile Screen -->
+    <section id="profile-screen" class="profile-screen" aria-label="Trang hồ sơ chính">
+      <div class="bento-shell">
+        <!-- Top Viewfinder Telemetry HUD -->
+        <header class="vf-hud" aria-label="Thanh thông số Viewfinder">
+          <div class="vf-hud-left">
+            <span class="vf-rec-badge"><span class="vf-rec-dot" aria-hidden="true"></span>REC</span>
+            <span class="vf-cam-tag">SONY α · HCMC</span>
           </div>
 
-          <div class="identity-block">
-            <h1 id="display-name"><span id="profile-typing-name" class="profile-typing-name">Nguyễn Tấn Lực</span><span class="profile-typing-cursor" aria-hidden="true">|</span></h1>
-            <p class="username">@<span id="username">lcnguyn06</span></p>
+          <div class="vf-hud-center">
+            <span id="vn-clock" class="vf-clock" aria-label="Giờ Việt Nam">VN --:--:--</span>
+            <span id="sync-pill" class="sync-pill">đang đồng bộ</span>
           </div>
+
+          <nav class="vf-hud-actions" aria-label="Điều hướng nhanh">
+            <button id="open-colorizer-btn" class="hud-btn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="13.5" cy="6.5" r="2.5" />
+                <circle cx="17.5" cy="10.5" r="2.5" />
+                <circle cx="8.5" cy="7.5" r="2.5" />
+                <circle cx="6.5" cy="12.5" r="2.5" />
+                <path d="M12 22a9 9 0 0 1-9-9c0-5 4-9 9-9s9 4 9 9c0 2.5-1.5 3.5-3.5 3.5H16a1.5 1.5 0 0 0-1.5 1.5c0 1.1.9 2.2.9 2.8A1.2 1.2 0 0 1 14.2 22H12z" />
+              </svg>
+              <span>Unity Colorizer</span>
+            </button>
+            <a id="jump-contact-btn" class="hud-btn hud-btn-accent" href="#contact-card">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                <polyline points="22,6 12,13 2,6" />
+              </svg>
+              <span>Liên hệ</span>
+            </a>
+          </nav>
         </header>
 
-        <section class="presence-card" aria-labelledby="presence-title">
-          <div>
-            <h2 id="presence-title">Trạng thái: <span id="custom-status-line">Đang tải...</span></h2>
-            <p id="status-text"><span class="inline-dot"></span>Đang kết nối...</p>
-          </div>
-          <span id="last-updated" class="sync-pill">đang đồng bộ</span>
-        </section>
-
-        <section id="activity-card" class="activity-card hidden" aria-labelledby="activity-title">
-          <div id="activity-icon" class="activity-icon">✦</div>
-          <div>
-            <h2 id="activity-title">Hoạt động</h2>
-            <p id="activity-name" class="handle">Không có hoạt động</p>
-            <p id="activity-detail">Game, Spotify hoặc app đang chạy sẽ hiện ở đây.</p>
-            <p id="activity-time" class="activity-time"></p>
-          </div>
-        </section>
-
-        <section class="meta-grid" aria-label="Thông tin meta">
-          <div><span>Spotify</span><strong id="spotify-status">Chưa phát hiện</strong></div>
-          <div><span>Ngày sinh</span><strong>29 - 12 - 2006</strong></div>
-        </section>
-
-        <section class="about-card">
-          <h2>Giới thiệu</h2>
-          <p>Tôi là người luôn trân trọng những điều giản dị trong cuộc sống. Thích quan sát mọi thứ diễn ra xung quanh — từ ánh nắng len qua ô cửa sổ cho đến nhịp sống chậm rãi của một góc phố quen. Những chuyến đi không quá ồn ào, tôi thường đi bộ, trò chuyện với người bản địa và cảm nhận văn hóa theo cách thật gần gũi. Sống chậm không phải là bỏ lỡ, mà là nhìn rõ hơn những điều khiến mình thấy bình yên.</p>
-          <div class="tags" aria-label="Thẻ hồ sơ">
-            <span>Cầu lông</span>
-            <span>Nghe nhạc</span>
-            <span>Đi bộ</span>
-            <span>Nhiếp ảnh</span>
-            <span>Software Developer</span>
-          </div>
-        </section>
-
-        <nav class="social-row" aria-label="Liên kết mạng xã hội">
-          <a id="facebook-link" href="https://www.facebook.com/lucnguyen2912" target="_blank" rel="noopener noreferrer" aria-label="Facebook" title="Facebook">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
-          </a>
-          <a id="instagram-link" href="https://www.instagram.com/lucnguyen_06/" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
-          </a>
-          <a id="tiktok-link" href="https://www.tiktok.com/@ln.0666" target="_blank" rel="noopener noreferrer" aria-label="TikTok" title="TikTok">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 0 0-.79-.05A6.34 6.34 0 0 0 3.15 15.2a6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.34-6.34V8.77a8.16 8.16 0 0 0 4.77 1.52V6.76a4.85 4.85 0 0 1-1-.07z"/></svg>
-          </a>
-          <a id="github-link" href="https://github.com/lucnguyen06" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
-          </a>
-          <a id="email-link" href="mailto:lucnguyen0562@gmail.com" aria-label="Email" title="lucnguyen0562@gmail.com">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/></svg>
-          </a>
-          <a id="phone-link" href="tel:0562903904" aria-label="Điện thoại" title="0562903904">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.62 10.79c1.44 2.83 3.76 5.15 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
-          </a>
-        </nav>
-
-        <footer class="profile-footer">
-          <a id="page-one-link" href="#">Về tôi</a>
-          <a id="page-two-link" href="#">Sở thích</a>
-          <a id="mal-link" href="#">Liên hệ</a>
-        </footer>
-
-        <section id="color-page" class="color-page hidden" aria-label="Unity Rich Text Gradient Generator">
-          <div class="color-page-head">
-            <button id="color-back" class="mini-btn" type="button">← Home</button>
-            <div>
-              <p class="eyebrow">Unity tool</p>
-              <h2>Rich Text Colorizer</h2>
+        <!-- Bento Grid -->
+        <div class="bento-grid">
+          <!-- Hero Viewfinder Card -->
+          <article class="bento-card card-hero" aria-labelledby="profile-typing-name">
+            <div class="vf-frame-corners" aria-hidden="true">
+              <span class="corner tl"></span>
+              <span class="corner tr"></span>
+              <span class="corner bl"></span>
+              <span class="corner br"></span>
             </div>
-          </div>
 
-          <label class="field-block">
-            <span>Nhập văn bản</span>
-            <textarea id="tc-input-text" rows="4">Rio desu</textarea>
-          </label>
-
-          <div class="tool-grid">
-            <label class="field-block">
-              <span>Hiệu ứng màu</span>
-              <select id="tc-effect">
-                <option value="two">Dải hai màu</option>
-                <option value="mirror">Dải hai màu lặp lại</option>
-                <option value="three">Dải ba màu</option>
-                <option value="solid">Một màu</option>
-                <option value="random">Màu ngẫu nhiên</option>
-                <option value="rainbow">Cầu vồng</option>
-              </select>
-            </label>
-            <label class="field-block">
-              <span>Phông chữ</span>
-              <select id="tc-font">
-                <option value="">Mặc định</option><option>Arial</option><option>Verdana</option><option>Tahoma</option><option>Georgia</option><option>Courier New</option><option>Times New Roman</option><option>Trebuchet MS</option><option>Lucida Console</option>
-              </select>
-            </label>
-          </div>
-
-          <div class="color-picks" aria-label="Chọn màu">
-            <label><span>Đầu</span><input id="tc-color-1" type="color" value="#ff4fd8"></label>
-            <label><span>Giữa</span><input id="tc-color-2" type="color" value="#5865f2"></label>
-            <label><span>Cuối</span><input id="tc-color-3" type="color" value="#35e8ff"></label>
-          </div>
-
-          <div class="tool-grid compact">
-            <label class="field-block"><span>Cỡ chữ</span><select id="tc-size"><option value="0">Mặc định</option><option value="12">12</option><option value="18">18</option><option value="24">24</option><option value="30">30</option><option value="36">36</option><option value="48">48</option><option value="60">60</option><option value="72">72</option><option value="90">90</option></select></label>
-            <div class="toggle-row"><label><input id="tc-bold" type="checkbox">Đậm</label><label><input id="tc-italic" type="checkbox">Ngiêng</label><label><input id="tc-word" type="checkbox">Random</label></div>
-          </div>
-
-          <div class="preview-card">
-            <span>Preview</span>
-            <div id="tc-preview" class="tc-preview"></div>
-          </div>
-
-          <label class="field-block output-block">
-            <span>Unity Rich Text</span>
-            <textarea id="tc-output" rows="6" readonly></textarea>
-          </label>
-          <button id="tc-copy" class="copy-btn" type="button">Copy Unity Rich Text</button>
-        </section>
-
-        <section id="bot-page" class="bot-page hidden" aria-label="Sở thích">
-          <div class="color-page-head">
-            <button id="bot-back" class="mini-btn" type="button">← Home</button>
-            <div>
-              <p class="eyebrow">Sở thích & Đam mê</p>
-              <h2 id="bot-page-title">Sở thích</h2>
-            </div>
-          </div>
-
-          <div class="bot-hero">
-            <div class="bot-avatar-wrap">
-              <div class="bot-avatar-fallback">📷</div>
-            </div>
-            <div>
-              <span class="bot-kicker">Đam mê của tôi</span>
-              <h3>Nguyễn Tấn Lực</h3>
-              <p>Quận 12, Hồ Chí Minh, Việt Nam</p>
-            </div>
-          </div>
-
-          <div class="hobby-detail-grid">
-            <div class="hobby-detail-card">
-              <span class="hobby-detail-icon">🏸</span>
-              <div>
-                <strong>Cầu lông</strong>
-                <p>Thể thao phong trào, rèn luyện sức khỏe và giải trí. Tôi thích những trận đấu gay cấn và tinh thần thể thao.</p>
+            <div class="hero-banner">
+              <img id="banner-image" src="https://i.pinimg.com/originals/ab/90/cd/ab90cd665a40678eb76c3b80a2d5a83f.gif"
+                alt="Ảnh bìa hồ sơ" />
+              <div class="hero-banner-overlay" aria-hidden="true">
+                <span class="vf-reticle"></span>
+                <span class="vf-exif">ISO 400 · f/1.8 · 35MM</span>
               </div>
             </div>
-            <div class="hobby-detail-card">
-              <span class="hobby-detail-icon">🎧</span>
-              <div>
-                <strong>Nghe nhạc</strong>
-                <p>Thưởng thức âm nhạc, khám phá các thể loại mới. Indie, acoustic, lofi là những thể loại tôi yêu thích.</p>
+
+            <div class="hero-body">
+              <div class="hero-identity-row">
+                <div id="avatar-wrap" class="avatar-wrap">
+                  <div id="avatar-fallback" class="avatar-fallback">L</div>
+                  <img id="avatar-decoration" class="avatar-decoration" src="./data/decoration/anime-nani.png"
+                    alt="Khung trang trí avatar" />
+                  <span id="status-orb" class="status-orb offline" aria-label="Trạng thái Discord"></span>
+                </div>
+
+                <div class="identity-meta">
+                  <div class="identity-title-line">
+                    <h1 id="display-name">Nguyễn Tấn Lực</h1>
+                    <button id="cycle-decoration-btn" class="deco-cycle-btn" type="button" title="Đổi khung avatar" aria-label="Đổi khung avatar tiếp theo">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                        <circle cx="12" cy="13" r="4" />
+                      </svg>
+                      <span>Đổi khung</span>
+                    </button>
+                  </div>
+                  <p class="username">@<span id="username">lcnguyn06</span> <span class="alias-sep">/</span> Rio</p>
+                  <p class="role-line">Software Developer · Quận 12, Hồ Chí Minh</p>
+                </div>
+              </div>
+
+              <div class="badges-strip" aria-label="Huy hiệu Discord">
+                <span class="badge-chip" title="Active Developer">
+                  <img src="./data/badges/active-developer.svg" alt="Active Developer" />
+                  <span>Active Dev</span>
+                </span>
+                <span class="badge-chip" title="HypeSquad Balance">
+                  <img src="./data/badges/hypesquad-balance.svg" alt="HypeSquad Balance" />
+                  <span>Balance</span>
+                </span>
+                <span class="badge-chip" title="Supports Slash Commands">
+                  <img src="./data/badges/supports-slash-commands.svg" alt="Supports Commands" />
+                  <span>Commands</span>
+                </span>
+                <span class="badge-chip" title="Discord Nitro">
+                  <img src="./data/badges/nitro-new.svg" alt="Nitro" />
+                  <span>Nitro</span>
+                </span>
+                <span class="badge-chip" title="Server Booster">
+                  <img src="./data/badges/boost-12-month.svg" alt="Booster" />
+                  <span>Booster</span>
+                </span>
               </div>
             </div>
-            <div class="hobby-detail-card">
-              <span class="hobby-detail-icon">🚶</span>
-              <div>
-                <strong>Đi bộ</strong>
-                <p>Đi bộ thư giãn, khám phá và tận hưởng không gian xung quanh. Mỗi bước chân đều mang một câu chuyện.</p>
+          </article>
+
+          <!-- Live Discord & Spotify Presence Card -->
+          <section class="bento-card card-presence" aria-labelledby="presence-heading">
+            <div class="card-head">
+              <h2 id="presence-heading">Trạng thái trực tiếp</h2>
+              <span id="status-text" class="status-pill"><span class="inline-dot offline"></span>Đang kết nối...</span>
+            </div>
+
+            <div class="custom-status-box">
+              <span class="field-caption">Custom status</span>
+              <p id="custom-status-line" class="custom-status-value">Đang tải...</p>
+            </div>
+
+            <div id="activity-card" class="activity-box">
+              <div id="activity-icon" class="activity-icon-box" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="6" width="20" height="12" rx="2" />
+                  <path d="M6 12h4" />
+                  <path d="M8 10v4" />
+                  <circle cx="15" cy="11" r="1" />
+                  <circle cx="17.5" cy="13" r="1" />
+                </svg>
+              </div>
+              <div class="activity-copy">
+                <h3 id="activity-title">Hoạt động</h3>
+                <p id="activity-name" class="activity-name">Chưa phát hiện hoạt động</p>
+                <p id="activity-detail" class="activity-detail">Game, Spotify hoặc trình soạn thảo đang chạy sẽ hiện tại đây.</p>
+                <p id="activity-time" class="activity-time"></p>
               </div>
             </div>
-            <div class="hobby-detail-card">
-              <span class="hobby-detail-icon">📷</span>
-              <div>
-                <strong>Nhiếp ảnh</strong>
-                <p>Ghi lại khoảnh khắc đẹp, lưu giữ kỷ niệm qua ống kính. Sony máy ảnh là người bạn đồng hành.</p>
+
+            <div class="telemetry-pair">
+              <div class="telemetry-cell">
+                <span>Spotify</span>
+                <strong id="spotify-status">Chưa phát hiện</strong>
+              </div>
+              <div class="telemetry-cell">
+                <span>Nhịp sống</span>
+                <strong>Sống chậm · Sống thật</strong>
               </div>
             </div>
-          </div>
-        </section>
-      </article>
+          </section>
+
+          <!-- Birthday Decryption Mini-Game Card -->
+          <section id="birthday-card" class="bento-card card-birthday" aria-labelledby="birthday-heading">
+            <div id="confetti-layer" class="confetti-layer" aria-hidden="true"></div>
+
+            <div class="card-head">
+              <h2 id="birthday-heading">Giải Mã Sinh Nhật Rio</h2>
+              <span id="bday-attempts-badge" class="attempts-badge">Còn 6/6 lượt</span>
+            </div>
+
+            <!-- Locked Game State -->
+            <div id="bday-locked" class="bday-locked">
+              <p class="bday-intro">Nhập <strong>Ngày · Tháng · Năm</strong> sinh thật của Rio để mở khóa thiệp bí mật và bộ đếm ngược.</p>
+
+              <form id="bday-form" class="bday-form" autocomplete="off">
+                <div class="bday-inputs">
+                  <label class="bday-field">
+                    <span>Ngày</span>
+                    <input id="bday-day" type="number" min="1" max="31" placeholder="DD" inputmode="numeric" required />
+                  </label>
+                  <label class="bday-field">
+                    <span>Tháng</span>
+                    <input id="bday-month" type="number" min="1" max="12" placeholder="MM" inputmode="numeric" required />
+                  </label>
+                  <label class="bday-field">
+                    <span>Năm</span>
+                    <input id="bday-year" type="number" min="1995" max="2015" placeholder="YYYY" inputmode="numeric" required />
+                  </label>
+                </div>
+
+                <div class="bday-actions">
+                  <button id="bday-submit" class="btn-primary" type="submit">Kiểm tra</button>
+                  <button id="bday-hint-btn" class="btn-secondary" type="button">Gợi ý (0/3)</button>
+                </div>
+              </form>
+
+              <p id="bday-feedback" class="bday-feedback" aria-live="polite"></p>
+
+              <ul id="bday-hints" class="bday-hints hidden" aria-label="Danh sách gợi ý"></ul>
+
+              <div id="bday-history" class="bday-history" aria-label="Lịch sử đoán"></div>
+
+              <div id="bday-failed-actions" class="bday-failed-actions hidden">
+                <button id="bday-retry-btn" class="btn-secondary" type="button">Hết lượt — Thử lại</button>
+              </div>
+            </div>
+
+            <!-- Unlocked Celebration State -->
+            <div id="bday-unlocked" class="bday-unlocked hidden">
+              <div class="bday-unlock-top">
+                <div class="bday-date-reveal">
+                  <span class="field-caption">Đã giải mã chính xác</span>
+                  <strong id="bday-secret-date" class="bday-secret-date">-- · -- · ----</strong>
+                  <span id="bday-age" class="bday-age">Tuổi: --</span>
+                </div>
+                <div class="bday-secret-badge" title="Huy hiệu bí mật đã mở khóa">
+                  <img src="./data/badges/early-supporter.svg" alt="Huy hiệu bí mật" />
+                  <span>Secret Unlocked</span>
+                </div>
+              </div>
+
+              <div id="bday-countdown-box" class="bday-countdown-box">
+                <span id="bday-countdown-label" class="field-caption">Đếm ngược tới sinh nhật tiếp theo</span>
+                <div id="bday-countdown" class="bday-countdown">
+                  <div><strong id="cd-days">--</strong><span>Ngày</span></div>
+                  <div><strong id="cd-hours">--</strong><span>Giờ</span></div>
+                  <div><strong id="cd-mins">--</strong><span>Phút</span></div>
+                  <div><strong id="cd-secs">--</strong><span>Giây</span></div>
+                </div>
+              </div>
+
+              <p class="bday-secret-note">
+                "Cảm ơn bạn đã ghé qua góc nhỏ của Rio. Chúc bạn luôn giữ được sự bình yên trong những điều giản dị nhất."
+              </p>
+
+              <div class="bday-unlock-footer">
+                <label class="bday-deco-picker">
+                  <span>Khung avatar</span>
+                  <select id="bday-deco-select" aria-label="Chọn khung trang trí avatar"></select>
+                </label>
+                <button id="bday-replay-btn" class="btn-ghost" type="button">Chơi lại</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Interactive Hobbies Bento Card -->
+          <section class="bento-card card-hobbies" aria-labelledby="hobbies-heading">
+            <div class="card-head">
+              <h2 id="hobbies-heading">Sở thích &amp; Góc nhìn</h2>
+              <span id="hobby-exif" class="hobby-exif">COURT · PHONG TRÀO</span>
+            </div>
+
+            <div class="hobby-tabs" role="tablist" aria-label="Chọn sở thích">
+              <button class="hobby-tab active" type="button" role="tab" aria-selected="true" data-hobby="badminton">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 2l4 7-4 13-4-13 4-7z" />
+                  <path d="M8.5 9h7" />
+                </svg>
+                <span>Cầu lông</span>
+              </button>
+              <button class="hobby-tab" type="button" role="tab" aria-selected="false" data-hobby="music">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
+                  <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" />
+                </svg>
+                <span>Nghe nhạc</span>
+              </button>
+              <button class="hobby-tab" type="button" role="tab" aria-selected="false" data-hobby="walk">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="13" cy="4" r="2" />
+                  <path d="M13 7l-2 5 3 3-1 6" />
+                  <path d="M10 12l-3 3-2 4" />
+                  <path d="M14 9l4 2" />
+                </svg>
+                <span>Đi bộ</span>
+              </button>
+              <button class="hobby-tab" type="button" role="tab" aria-selected="false" data-hobby="photo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                  <circle cx="12" cy="13" r="4" />
+                </svg>
+                <span>Nhiếp ảnh</span>
+              </button>
+            </div>
+
+            <div class="hobby-stage">
+              <h3 id="hobby-title">Cầu lông</h3>
+              <p id="hobby-desc">Thể thao phong trào, rèn luyện sức khỏe và giải trí. Tôi thích những trận đấu gay cấn và tinh thần thể thao.</p>
+            </div>
+          </section>
+
+          <!-- About & Slow Living Philosophy Card -->
+          <section class="bento-card card-about" aria-labelledby="about-heading">
+            <div class="card-head">
+              <h2 id="about-heading">Giới thiệu</h2>
+              <span class="about-loc">Quận 12 · TP.HCM</span>
+            </div>
+            <p class="about-prose">
+              Tôi là người luôn trân trọng những điều giản dị trong cuộc sống. Thích quan sát mọi thứ diễn ra xung quanh — từ ánh nắng len qua ô cửa sổ cho đến nhịp sống chậm rãi của một góc phố quen. Những chuyến đi không quá ồn ào, tôi thường đi bộ, trò chuyện với người bản địa và cảm nhận văn hóa theo cách thật gần gũi. Sống chậm không phải là bỏ lỡ, mà là nhìn rõ hơn những điều khiến mình thấy bình yên.
+            </p>
+            <div class="tags" aria-label="Thẻ hồ sơ">
+              <span>Software Developer</span>
+              <span>Cầu lông</span>
+              <span>Nghe nhạc</span>
+              <span>Đi bộ</span>
+              <span>Nhiếp ảnh Sony</span>
+            </div>
+          </section>
+
+          <!-- Contact & Social Links Card -->
+          <section id="contact-card" class="bento-card card-contact" aria-labelledby="contact-heading">
+            <div class="card-head">
+              <h2 id="contact-heading">Liên hệ &amp; Kết nối</h2>
+            </div>
+
+            <nav class="social-grid" aria-label="Liên kết mạng xã hội">
+              <a id="facebook-link" href="https://www.facebook.com/lucnguyen2912" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+                <span>Facebook</span>
+              </a>
+              <a id="instagram-link" href="https://www.instagram.com/lucnguyen_06/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+                <span>Instagram</span>
+              </a>
+              <a id="tiktok-link" href="https://www.tiktok.com/@ln.0666" target="_blank" rel="noopener noreferrer" aria-label="TikTok">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 0 0-.79-.05A6.34 6.34 0 0 0 3.15 15.2a6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.34-6.34V8.77a8.16 8.16 0 0 0 4.77 1.52V6.76a4.85 4.85 0 0 1-1-.07z"/></svg>
+                <span>TikTok</span>
+              </a>
+              <a id="github-link" href="https://github.com/lucnguyen06" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+                <span>GitHub</span>
+              </a>
+            </nav>
+
+            <div class="direct-contact-list">
+              <div class="direct-row">
+                <a id="email-link" href="mailto:lucnguyen0562@gmail.com">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                    <polyline points="22,6 12,13 2,6" />
+                  </svg>
+                  <span>lucnguyen0562@gmail.com</span>
+                </a>
+                <button id="copy-email-btn" class="copy-mini-btn" type="button">Copy</button>
+              </div>
+              <a id="phone-link" class="direct-row direct-phone" href="tel:0562903904">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                </svg>
+                <span>0562 903 904</span>
+              </a>
+            </div>
+          </section>
+        </div>
+      </div>
     </section>
   </main>
 
-  <aside id="music-player" class="music-player glass-panel hidden" aria-label="Trình phát nhạc">
-    <button id="playlist-toggle" class="playlist-btn" type="button" aria-label="Mở danh sách nhạc">☰</button>
-    <button id="play-toggle" class="play-btn" type="button" aria-label="Phát hoặc tạm dừng">▶</button>
-    <button id="next-track" class="next-btn" type="button" aria-label="Chuyển bài tiếp theo">⏭</button>
-    <div class="track-meta">
-      <strong id="track-title">Đang tải danh sách nhạc</strong>
-      <div class="track-time"><span id="current-time">0:00</span><span id="duration-time">0:00</span></div>
-      <div class="progress"><span id="progress-bar"></span></div>
-    </div>
-    <div id="volume-control" class="volume-control" aria-label="Âm lượng nhạc">
-      <button id="volume-toggle" class="volume-toggle" type="button" aria-label="Mở chỉnh âm lượng">🔊</button>
-      <input id="volume-slider" type="range" min="0" max="100" value="50" aria-label="Chỉnh âm lượng nhạc" />
-    </div>
-    <div class="visualizer" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-    <div id="playlist-panel" class="playlist-panel hidden" aria-label="Danh sách bài hát">
-      <div class="playlist-head">
-        <strong>Danh sách nhạc</strong>
-        <span id="playlist-count">0 bài</span>
+  <!-- Unity Rich Text Colorizer Modal -->
+  <div id="colorizer-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="colorizer-title">
+    <section class="color-modal-panel">
+      <div class="color-page-head">
+        <div>
+          <h2 id="colorizer-title">Unity Rich Text Colorizer</h2>
+          <p class="modal-subtitle">Tạo mã gradient &amp; định dạng Rich Text cho Unity UI.</p>
+        </div>
+        <button id="color-back" class="mini-btn" type="button" aria-label="Đóng công cụ Unity Rich Text">Đóng</button>
       </div>
-      <div id="playlist-items" class="playlist-items"></div>
-    </div>
-    <audio id="audio-player" preload="auto"></audio>
-  </aside>
+
+      <label class="field-block">
+        <span>Nhập văn bản</span>
+        <textarea id="tc-input-text" rows="3">Rio desu</textarea>
+      </label>
+
+      <div class="tool-grid">
+        <label class="field-block">
+          <span>Hiệu ứng màu</span>
+          <select id="tc-effect">
+            <option value="two">Dải hai màu</option>
+            <option value="mirror">Dải hai màu lặp lại</option>
+            <option value="three">Dải ba màu</option>
+            <option value="solid">Một màu</option>
+            <option value="random">Màu ngẫu nhiên</option>
+            <option value="rainbow">Cầu vồng</option>
+          </select>
+        </label>
+        <label class="field-block">
+          <span>Phông chữ</span>
+          <select id="tc-font">
+            <option value="">Mặc định</option><option>Arial</option><option>Verdana</option><option>Tahoma</option><option>Georgia</option><option>Courier New</option><option>Times New Roman</option><option>Trebuchet MS</option><option>Lucida Console</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="color-picks" aria-label="Chọn màu">
+        <label><span>Đầu</span><input id="tc-color-1" type="color" value="#ff6b2b"></label>
+        <label><span>Giữa</span><input id="tc-color-2" type="color" value="#9d7bff"></label>
+        <label><span>Cuối</span><input id="tc-color-3" type="color" value="#2ce5d5"></label>
+      </div>
+
+      <div class="tool-grid compact">
+        <label class="field-block"><span>Cỡ chữ</span><select id="tc-size"><option value="0">Mặc định</option><option value="12">12</option><option value="18">18</option><option value="24">24</option><option value="30">30</option><option value="36">36</option><option value="48">48</option><option value="60">60</option><option value="72">72</option><option value="90">90</option></select></label>
+        <div class="toggle-row"><label><input id="tc-bold" type="checkbox">Đậm</label><label><input id="tc-italic" type="checkbox">Nghiêng</label><label><input id="tc-word" type="checkbox">Random theo từ</label></div>
+      </div>
+
+      <div class="preview-card">
+        <span>Preview</span>
+        <div id="tc-preview" class="tc-preview"></div>
+      </div>
+
+      <label class="field-block output-block">
+        <span>Unity Rich Text</span>
+        <textarea id="tc-output" rows="4" readonly></textarea>
+      </label>
+      <button id="tc-copy" class="copy-btn" type="button">Copy Unity Rich Text</button>
+    </section>
+  </div>
 
   <script src="script.js"></script>
 </body>
