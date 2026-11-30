@@ -19,26 +19,53 @@ const DECORATIONS = [
   'fantasy-tinh-linh.png',
 ];
 
+const CAMERA_FILTERS = [
+  { id: 'normal', label: 'FILTER · RAW' },
+  { id: 'film', label: 'FILTER · FILM 2K6' },
+  { id: 'cyber', label: 'FILTER · NEO TOKYO' },
+  { id: 'sunset', label: 'FILTER · GOLDEN HR' },
+];
+
 const HOBBIES = {
   badminton: {
     title: 'Cầu lông',
     exif: 'COURT · PHONG TRÀO',
     desc: 'Thể thao phong trào, rèn luyện sức khỏe và giải trí. Tôi thích những trận đấu gay cấn và tinh thần thể thao.',
+    specs: ['Mode: Đánh đôi', 'Energy: 100%', 'Mood: Cháy hết mình'],
+    povs: [
+      'POV: Đánh xong set 3 mồ hôi ướt áo nhưng đầu óc nhẹ tênh, hết stress code luôn.',
+      'POV: Một pha cứu cầu sát lưới là đủ vui nguyên buổi tối.',
+    ],
   },
   music: {
     title: 'Nghe nhạc',
     exif: 'TEMPO · INDIE & LOFI',
     desc: 'Thưởng thức âm nhạc, khám phá các thể loại mới. Indie, acoustic, lofi là những thể loại tôi yêu thích.',
+    specs: ['Vibe: Indie / Acoustic', 'Time: Đêm muộn', 'Sync: Spotify Live'],
+    povs: [
+      'POV: Đeo tai nghe lúc 1h sáng, mở list nhạc nhẹ rồi viết tiếp vài dòng code.',
+      'POV: Nhạc hay nhất là lúc vừa đi bộ vừa nghe một track hợp tâm trạng.',
+    ],
   },
   walk: {
     title: 'Đi bộ',
     exif: 'ROUTE · QUẬN 12',
     desc: 'Đi bộ thư giãn, khám phá và tận hưởng không gian xung quanh. Mỗi bước chân đều mang một câu chuyện.',
+    specs: ['Zone: Quận 12, SG', 'Pace: Sống chậm', 'Bonus: Bắt khoảnh khắc'],
+    povs: [
+      'POV: Đi bộ không cần vội, tự nhiên thấy góc quán cũ với ánh đèn vàng rất đẹp.',
+      'POV: Sống chậm giúp nhận ra mấy chi tiết nhỏ mà bình thường lướt qua mất.',
+    ],
   },
   photo: {
     title: 'Nhiếp ảnh',
     exif: 'GEAR · SONY ALPHA',
     desc: 'Ghi lại khoảnh khắc đẹp, lưu giữ kỷ niệm qua ống kính. Máy ảnh Sony là người bạn đồng hành trong những buổi dạo phố.',
+    specs: ['Gear: Sony Alpha', 'Subject: Street & Nắng', 'Style: Giản dị'],
+    povs: [
+      'POV: Canh đúng tia nắng xiên qua ô cửa sổ rồi bấm một tấm RAW — quá đã.',
+      'POV: Một bức ảnh đẹp không cần cầu kỳ, chỉ cần giữ được đúng cảm xúc lúc đó.',
+    ],
   },
 };
 
@@ -75,8 +102,55 @@ function escapeHtml(value) {
   }[char]));
 }
 
+function formatClockSeconds(ms) {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const mins = Math.floor(total / 60);
+  const secs = String(total % 60).padStart(2, '0');
+  return `${mins}:${secs}`;
+}
+
 /* =========================================================
-   1. Vietnam Clock, Discord Lanyard Presence & Decorations
+   1. Digicam Filter Switcher & Tactile Bento Tilt
+   ========================================================= */
+const heroBanner = document.querySelector('.hero-banner');
+const snapFilterBtn = document.getElementById('snap-filter-btn');
+const filterLabel = document.getElementById('filter-label');
+const shutterFlash = document.getElementById('shutter-flash');
+let filterIndex = 0;
+
+snapFilterBtn.addEventListener('click', () => {
+  filterIndex = (filterIndex + 1) % CAMERA_FILTERS.length;
+  const activeFilter = CAMERA_FILTERS[filterIndex];
+  heroBanner.dataset.filter = activeFilter.id;
+  filterLabel.textContent = activeFilter.label;
+
+  if (!REDUCED_MOTION) {
+    shutterFlash.classList.remove('active');
+    void shutterFlash.offsetWidth;
+    shutterFlash.classList.add('active');
+  }
+});
+
+if (!REDUCED_MOTION && window.matchMedia('(hover: hover)').matches) {
+  document.querySelectorAll('[data-tilt]').forEach((card) => {
+    card.addEventListener('pointermove', (event) => {
+      const rect = card.getBoundingClientRect();
+      const px = (event.clientX - rect.left) / rect.width;
+      const py = (event.clientY - rect.top) / rect.height;
+      const tiltY = (px - 0.5) * 4.5;
+      const tiltX = (0.5 - py) * 4.5;
+      card.style.setProperty('--tilt-x', `${tiltX.toFixed(2)}deg`);
+      card.style.setProperty('--tilt-y', `${tiltY.toFixed(2)}deg`);
+    });
+    card.addEventListener('pointerleave', () => {
+      card.style.setProperty('--tilt-x', '0deg');
+      card.style.setProperty('--tilt-y', '0deg');
+    });
+  });
+}
+
+/* =========================================================
+   2. Vietnam Clock, Discord Lanyard Presence & Spotify Vinyl
    ========================================================= */
 const presenceEls = {
   avatarWrap: document.getElementById('avatar-wrap'),
@@ -88,10 +162,17 @@ const presenceEls = {
   customStatusLine: document.getElementById('custom-status-line'),
   clock: document.getElementById('vn-clock'),
   syncPill: document.getElementById('sync-pill'),
+  activityVisual: document.getElementById('activity-visual'),
+  activityFallbackIcon: document.getElementById('activity-fallback-icon'),
+  activityTitle: document.getElementById('activity-title'),
   activityName: document.getElementById('activity-name'),
   activityDetail: document.getElementById('activity-detail'),
   activityTime: document.getElementById('activity-time'),
-  spotifyStatus: document.getElementById('spotify-status'),
+  spotifyProgressWrap: document.getElementById('spotify-progress-wrap'),
+  spotifyProgressFill: document.getElementById('spotify-progress-fill'),
+  spotifyElapsed: document.getElementById('spotify-elapsed'),
+  spotifyDuration: document.getElementById('spotify-duration'),
+  vibeBadge: document.getElementById('vibe-badge'),
   displayName: document.getElementById('display-name'),
   cycleDecoBtn: document.getElementById('cycle-decoration-btn'),
 };
@@ -102,6 +183,8 @@ let isFetching = false;
 let pendingFetch = false;
 let currentDecorationIndex = 0;
 let manualDecorationActive = false;
+let activeSpotifyTimestamps = null;
+let spotifyArtEl = null;
 const FETCH_INTERVAL = 4000;
 const FETCH_TIMEOUT = 8000;
 const STALE_THRESHOLD = 12000;
@@ -176,7 +259,8 @@ function applyLocalDecoration(index, persist = false) {
   presenceEls.decoration.onerror = null;
   presenceEls.decoration.src = `./data/decoration/${filename}`;
   presenceEls.decoration.dataset.source = 'local';
-  if (bdayEls?.decoSelect) bdayEls.decoSelect.value = filename;
+  const select = document.getElementById('bday-deco-select');
+  if (select) select.value = filename;
   if (persist) {
     try {
       localStorage.setItem(DECORATION_STORAGE_KEY, filename);
@@ -221,29 +305,78 @@ function getElapsedText(timestamps) {
   return hours ? `Đã chạy ${hours}h ${minutes % 60}m` : `Đã chạy ${minutes}m`;
 }
 
+function renderSpotifyProgress() {
+  if (!activeSpotifyTimestamps?.start || !activeSpotifyTimestamps?.end) {
+    presenceEls.spotifyProgressWrap.classList.add('hidden');
+    return;
+  }
+
+  const total = Math.max(1000, activeSpotifyTimestamps.end - activeSpotifyTimestamps.start);
+  const current = Math.min(total, Math.max(0, Date.now() - activeSpotifyTimestamps.start));
+  const pct = (current / total) * 100;
+
+  presenceEls.spotifyProgressWrap.classList.remove('hidden');
+  presenceEls.spotifyProgressFill.style.width = `${pct.toFixed(1)}%`;
+  presenceEls.spotifyElapsed.textContent = formatClockSeconds(current);
+  presenceEls.spotifyDuration.textContent = formatClockSeconds(total);
+}
+
+function showActivityFallbackVisual() {
+  if (spotifyArtEl) spotifyArtEl.classList.add('hidden');
+  presenceEls.activityFallbackIcon.classList.remove('hidden');
+  presenceEls.activityVisual.classList.remove('is-vinyl');
+}
+
 function describeActivity(activities = [], spotifyData = null) {
   if (spotifyData) {
+    activeSpotifyTimestamps = spotifyData.timestamps || null;
+    if (spotifyData.album_art_url) {
+      if (!spotifyArtEl) {
+        spotifyArtEl = document.createElement('img');
+        spotifyArtEl.alt = 'Spotify album cover';
+        spotifyArtEl.onerror = showActivityFallbackVisual;
+        presenceEls.activityVisual.appendChild(spotifyArtEl);
+      }
+      spotifyArtEl.src = spotifyData.album_art_url;
+      spotifyArtEl.classList.remove('hidden');
+      presenceEls.activityFallbackIcon.classList.add('hidden');
+      presenceEls.activityVisual.classList.add('is-vinyl');
+    } else {
+      showActivityFallbackVisual();
+    }
+    renderSpotifyProgress();
+
     return {
-      name: `Spotify · ${spotifyData.song || 'Đang nghe nhạc'}`,
-      detail: [spotifyData.artist, spotifyData.album].filter(Boolean).join(' · ') || 'Đang phát qua Spotify.',
+      heading: 'SPOTIFY · ĐANG PHÁT',
+      name: spotifyData.song || 'Đang nghe nhạc',
+      detail: [spotifyData.artist, spotifyData.album].filter(Boolean).join(' · ') || 'Đang phát qua Spotify',
       time: '',
+      vibe: 'Music On · Chill',
     };
   }
+
+  activeSpotifyTimestamps = null;
+  renderSpotifyProgress();
+  showActivityFallbackVisual();
 
   const activity = activities.find((item) => item.type !== 4);
   if (!activity) {
     return {
+      heading: 'ĐANG CHILL',
       name: 'Chưa phát hiện hoạt động',
-      detail: 'Game, Spotify hoặc trình soạn thảo đang chạy sẽ hiện tại đây.',
+      detail: 'Game, Spotify hoặc app đang mở sẽ hiện ngay tại đây.',
       time: '',
+      vibe: 'Sống chậm · 2k6',
     };
   }
 
   const label = activityTypes[activity.type] || 'Hoạt động';
   return {
-    name: `${label} ${activity.name || ''}`.trim(),
+    heading: label.toUpperCase(),
+    name: activity.name || 'Hoạt động',
     detail: [activity.details, activity.state].filter(Boolean).join(' · ') || 'Đang chạy trên Discord.',
     time: getElapsedText(activity.timestamps),
+    vibe: `${label} · Active`,
   };
 }
 
@@ -269,7 +402,6 @@ async function fetchDiscordPresence() {
     setStatusClass('offline');
     renderStatusPill('offline', 'Chưa kết nối Discord');
     presenceEls.customStatusLine.textContent = 'Sống chậm thôi';
-    presenceEls.spotifyStatus.textContent = 'Chưa phát hiện';
     return;
   }
 
@@ -325,19 +457,17 @@ async function fetchDiscordPresence() {
     }
 
     setDiscordDecoration(getDiscordDecorationUrls(user));
+    presenceEls.activityTitle.textContent = activity.heading;
     presenceEls.activityName.textContent = activity.name;
     presenceEls.activityDetail.textContent = activity.detail;
     presenceEls.activityTime.textContent = activity.time;
-    presenceEls.spotifyStatus.textContent = data.listening_to_spotify && data.spotify
-      ? `${data.spotify.song || 'Spotify'} · ${data.spotify.artist || 'Unknown'}`
-      : 'Chưa phát hiện';
+    presenceEls.vibeBadge.textContent = activity.vibe;
   } catch (error) {
     console.warn('Unable to retrieve Discord presence:', error);
     lastFetchError = true;
     setStatusClass('offline');
     renderStatusPill('offline', 'Chưa thể đồng bộ Discord');
     presenceEls.customStatusLine.textContent = 'Sống chậm thôi';
-    presenceEls.spotifyStatus.textContent = 'Không rõ';
     updateSyncPill('error');
   } finally {
     clearTimeout(timeoutId);
@@ -351,7 +481,10 @@ async function fetchDiscordPresence() {
 
 presenceEls.cycleDecoBtn.addEventListener('click', cycleDecoration);
 updateVietnamClock();
-setInterval(updateVietnamClock, 1000);
+setInterval(() => {
+  updateVietnamClock();
+  if (activeSpotifyTimestamps) renderSpotifyProgress();
+}, 1000);
 setInterval(fetchDiscordPresence, FETCH_INTERVAL);
 setInterval(() => {
   if (!lastFetchTimestamp || isFetching || lastFetchError) return;
@@ -476,7 +609,7 @@ function updateBirthdayCountdown() {
 function spawnConfettiBurst() {
   if (REDUCED_MOTION || !bdayEls.confettiLayer) return;
   bdayEls.confettiLayer.innerHTML = '';
-  const colors = ['#ff6b2b', '#2ce5d5', '#34d399', '#fbbf24', '#f3f5f8'];
+  const colors = ['#c8ff2e', '#ff5ca8', '#38f2ff', '#ff7834', '#f6f7fb'];
   for (let i = 0; i < 24; i += 1) {
     const piece = document.createElement('span');
     piece.className = 'confetti-piece';
@@ -500,7 +633,7 @@ function unlockBirthday(celebrate = false) {
   try {
     localStorage.setItem(BIRTHDAY_STORAGE_KEY, '1');
   } catch {
-    // Ignore storage quota or private mode failures
+    // Ignore storage failures
   }
 }
 
@@ -517,7 +650,7 @@ function resetBirthdayGame() {
   bdayEls.feedback.textContent = '';
   bdayEls.failedActions.classList.add('hidden');
   bdayEls.hintBtn.disabled = false;
-  bdayEls.hintBtn.textContent = `Gợi ý (0/${BIRTHDAY_HINTS.length})`;
+  bdayEls.hintBtn.textContent = `Xin hint (0/${BIRTHDAY_HINTS.length})`;
   bdayEls.form.reset();
   setBirthdayInputsDisabled(false);
   updateAttemptsBadge();
@@ -578,7 +711,7 @@ bdayEls.form.addEventListener('submit', (event) => {
   renderGuessRow(guess, evalResult);
 
   if (evalResult.day.status === 'exact' && evalResult.month.status === 'exact' && evalResult.year.status === 'exact') {
-    bdayEls.feedback.textContent = 'Chính xác!';
+    bdayEls.feedback.textContent = 'Chuẩn không cần chỉnh!';
     unlockBirthday(true);
     return;
   }
@@ -587,7 +720,7 @@ bdayEls.form.addEventListener('submit', (event) => {
   updateAttemptsBadge();
 
   if (bdayAttemptsLeft <= 0) {
-    bdayEls.feedback.textContent = 'Đã hết 6 lượt thử. Nhấn "Thử lại" để giải mã lại từ đầu.';
+    bdayEls.feedback.textContent = 'Hết 6 lượt rồi — bấm "Chơi lại" để thử lại nhé.';
     setBirthdayInputsDisabled(true);
     bdayEls.failedActions.classList.remove('hidden');
     return;
@@ -595,8 +728,8 @@ bdayEls.form.addEventListener('submit', (event) => {
 
   const matchedCount = [evalResult.day, evalResult.month, evalResult.year].filter((c) => c.status === 'exact').length;
   bdayEls.feedback.textContent = matchedCount
-    ? `Đã khớp ${matchedCount}/3 ô — xem mũi tên gợi ý bên dưới.`
-    : 'Chưa khớp — thử điều chỉnh theo hướng mũi tên ↑ / ↓.';
+    ? `Khớp ${matchedCount}/3 ô rồi — chỉnh nhẹ theo mũi tên nhé.`
+    : 'Chưa trúng — canh lại theo hướng mũi tên ↑ / ↓.';
 });
 
 bdayEls.hintBtn.addEventListener('click', () => {
@@ -606,7 +739,7 @@ bdayEls.hintBtn.addEventListener('click', () => {
   bdayEls.hintsList.appendChild(item);
   bdayEls.hintsList.classList.remove('hidden');
   bdayHintsRevealed += 1;
-  bdayEls.hintBtn.textContent = `Gợi ý (${bdayHintsRevealed}/${BIRTHDAY_HINTS.length})`;
+  bdayEls.hintBtn.textContent = `Xin hint (${bdayHintsRevealed}/${BIRTHDAY_HINTS.length})`;
   if (bdayHintsRevealed >= BIRTHDAY_HINTS.length) bdayEls.hintBtn.disabled = true;
 });
 
@@ -651,43 +784,69 @@ try {
 }
 
 /* =========================================================
-   4. Interactive Hobbies Switcher & Contact Helper
+   4. Interactive Hobbies Stage, POV Switcher & Contact Copy
    ========================================================= */
 const hobbyTabs = [...document.querySelectorAll('.hobby-tab')];
 const hobbyTitle = document.getElementById('hobby-title');
 const hobbyDesc = document.getElementById('hobby-desc');
 const hobbyExif = document.getElementById('hobby-exif');
+const hobbySpecs = document.getElementById('hobby-specs');
+const hobbyPov = document.getElementById('hobby-pov');
+const hobbyPovBtn = document.getElementById('hobby-pov-btn');
 const copyEmailBtn = document.getElementById('copy-email-btn');
+const copyPhoneBtn = document.getElementById('copy-phone-btn');
+
+let activeHobbyKey = 'badminton';
+let activePovIndex = 0;
+
+function renderHobby(key) {
+  const item = HOBBIES[key];
+  if (!item) return;
+  activeHobbyKey = key;
+  activePovIndex = 0;
+
+  hobbyTabs.forEach((btn) => {
+    const active = btn.dataset.hobby === key;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', String(active));
+  });
+
+  hobbyTitle.textContent = item.title;
+  hobbyDesc.textContent = item.desc;
+  hobbyExif.textContent = item.exif;
+  hobbySpecs.innerHTML = item.specs.map((spec) => `<span>${escapeHtml(spec)}</span>`).join('');
+  hobbyPov.textContent = item.povs[0];
+}
 
 hobbyTabs.forEach((tab) => {
-  tab.addEventListener('click', () => {
-    const key = tab.dataset.hobby;
-    const item = HOBBIES[key];
-    if (!item) return;
+  tab.addEventListener('click', () => renderHobby(tab.dataset.hobby));
+});
 
-    hobbyTabs.forEach((btn) => {
-      const active = btn === tab;
-      btn.classList.toggle('active', active);
-      btn.setAttribute('aria-selected', String(active));
-    });
+hobbyPovBtn.addEventListener('click', () => {
+  const item = HOBBIES[activeHobbyKey];
+  if (!item?.povs?.length) return;
+  activePovIndex = (activePovIndex + 1) % item.povs.length;
+  hobbyPov.textContent = item.povs[activePovIndex];
+});
 
-    hobbyTitle.textContent = item.title;
-    hobbyDesc.textContent = item.desc;
-    hobbyExif.textContent = item.exif;
+renderHobby('badminton');
+
+function wireCopyButton(button, value) {
+  button?.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(value);
+      button.textContent = 'Đã copy';
+      setTimeout(() => {
+        button.textContent = 'Copy';
+      }, 1400);
+    } catch {
+      button.textContent = 'Lỗi';
+    }
   });
-});
+}
 
-copyEmailBtn.addEventListener('click', async () => {
-  try {
-    await navigator.clipboard.writeText('lucnguyen0562@gmail.com');
-    copyEmailBtn.textContent = 'Đã copy';
-    setTimeout(() => {
-      copyEmailBtn.textContent = 'Copy';
-    }, 1400);
-  } catch {
-    copyEmailBtn.textContent = 'Lỗi copy';
-  }
-});
+wireCopyButton(copyEmailBtn, 'lucnguyen0562@gmail.com');
+wireCopyButton(copyPhoneBtn, '0562903904');
 
 /* =========================================================
    5. Unity Rich Text Colorizer Modal (HTML-safe Preview)
