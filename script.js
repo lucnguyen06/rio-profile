@@ -1,9 +1,27 @@
+'use strict';
+
+/* =========================================================
+   Config
+   ========================================================= */
 const DISCORD_USER_ID = '874234386697056277';
+const LANYARD_URL = `https://api.lanyard.rest/v1/users/${DISCORD_USER_ID}`;
+const VN_TIMEZONE = 'Asia/Ho_Chi_Minh';
+
+const FETCH_INTERVAL = 4000;
+const FETCH_TIMEOUT = 8000;
+const STALE_THRESHOLD = 12000;
+const SYNC_PILL_INTERVAL = 2000;
+const DECORATION_ROTATE_INTERVAL = 5000;
+
+const STORAGE_KEYS = {
+  birthday: 'rio_birthday_unlocked_v1',
+  decoration: 'rio_decoration_v1',
+};
+
 const BIRTHDAY_TARGET = { day: 29, month: 12, year: 2006 };
 const BIRTHDAY_YEAR_RANGE = { min: 1995, max: 2015 };
+const BIRTHDAY_CLOSE_RANGE = { day: 2, month: 1, year: 1 };
 const BIRTHDAY_MAX_ATTEMPTS = 6;
-const BIRTHDAY_STORAGE_KEY = 'rio_birthday_unlocked_v1';
-const DECORATION_STORAGE_KEY = 'rio_decoration_v1';
 
 const DECORATIONS = [
   'anime-nani.png',
@@ -68,6 +86,7 @@ const HOBBIES = {
     ],
   },
 };
+const DEFAULT_HOBBY = 'badminton';
 
 const BIRTHDAY_HINTS = [
   'Cung hoàng đạo: Ma Kết (Capricorn) — kiên nhẫn, thực tế và điềm tĩnh.',
@@ -81,14 +100,18 @@ const BIRTHDAY_NOTES = [
   '"Mừng bạn check var thành công! Chúc ngày hôm nay của bạn nhẹ nhàng, nhiều năng lượng tích cực và thật chill."',
 ];
 
-const statusLabels = {
+const CONFETTI_COLORS = ['#c8ff2e', '#ff5ca8', '#38f2ff', '#ff7834', '#f6f7fb'];
+const CONFETTI_COUNT = 24;
+
+const STATUS_LABELS = {
   online: 'Đang online',
   idle: 'Đang rảnh',
   dnd: 'Đừng làm phiền',
   offline: 'Đang offline',
 };
 
-const activityTypes = {
+const CUSTOM_STATUS_TYPE = 4;
+const ACTIVITY_LABELS = {
   0: 'Đang chơi',
   1: 'Đang stream',
   2: 'Đang nghe',
@@ -96,7 +119,24 @@ const activityTypes = {
   5: 'Đang thi đấu',
 };
 
+/** Which of the three color pickers each colorizer effect uses. */
+const COLOR_PICKS_BY_EFFECT = {
+  two: [true, false, true],
+  mirror: [true, true, false],
+  three: [true, true, true],
+  solid: [true, false, false],
+  random: [false, false, false],
+  rainbow: [false, false, false],
+};
+
 const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const CAN_HOVER = window.matchMedia('(hover: hover)').matches;
+
+/* =========================================================
+   Helpers
+   ========================================================= */
+const byId = (id) => document.getElementById(id);
+const pad2 = (value) => String(value).padStart(2, '0');
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (char) => ({
@@ -110,48 +150,106 @@ function escapeHtml(value) {
 
 function formatClockSeconds(ms) {
   const total = Math.max(0, Math.floor(ms / 1000));
-  const mins = Math.floor(total / 60);
-  const secs = String(total % 60).padStart(2, '0');
-  return `${mins}:${secs}`;
+  return `${Math.floor(total / 60)}:${pad2(total % 60)}`;
+}
+
+/** localStorage wrapper that silently ignores private-mode / quota errors. */
+const storage = {
+  get(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  set(key, value) {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      // Storage unavailable
+    }
+  },
+  remove(key) {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // Storage unavailable
+    }
+  },
+};
+
+/** Current date/time parts in Vietnam, keyed by Intl part type (hour, day, ...). */
+function getVietnamParts(options) {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: VN_TIMEZONE, ...options }).formatToParts(new Date());
+  return Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+}
+
+function formatVietnamTime() {
+  const p = getVietnamParts({ hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+  return `VN ${p.hour}:${p.minute}:${p.second} ${p.dayPeriod}`;
+}
+
+function getVietnamDate() {
+  const p = getVietnamParts({ year: 'numeric', month: '2-digit', day: '2-digit' });
+  return { year: Number(p.year), month: Number(p.month), day: Number(p.day) };
+}
+
+/** Copies text and briefly swaps the button label to show the result. */
+async function copyWithFeedback(button, text, { success, failure, resetAfter }) {
+  button.dataset.label ??= button.textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    button.textContent = success;
+  } catch {
+    button.textContent = failure;
+  }
+  setTimeout(() => {
+    button.textContent = button.dataset.label;
+  }, resetAfter);
 }
 
 /* =========================================================
    1. Digicam Filter Switcher & Tactile Bento Tilt
    ========================================================= */
-const heroBanner = document.querySelector('.hero-banner');
-const snapFilterBtn = document.getElementById('snap-filter-btn');
-const filterLabel = document.getElementById('filter-label');
-const shutterFlash = document.getElementById('shutter-flash');
-let filterIndex = 0;
+function initCameraFilter() {
+  const banner = document.querySelector('.hero-banner');
+  const button = byId('snap-filter-btn');
+  const label = byId('filter-label');
+  const flash = byId('shutter-flash');
+  let filterIndex = 0;
 
-snapFilterBtn.addEventListener('click', () => {
-  filterIndex = (filterIndex + 1) % CAMERA_FILTERS.length;
-  const activeFilter = CAMERA_FILTERS[filterIndex];
-  heroBanner.dataset.filter = activeFilter.id;
-  filterLabel.textContent = activeFilter.label;
+  button.addEventListener('click', () => {
+    filterIndex = (filterIndex + 1) % CAMERA_FILTERS.length;
+    const filter = CAMERA_FILTERS[filterIndex];
+    banner.dataset.filter = filter.id;
+    label.textContent = filter.label;
 
-  if (!REDUCED_MOTION) {
-    shutterFlash.classList.remove('active');
-    void shutterFlash.offsetWidth;
-    shutterFlash.classList.add('active');
-  }
-});
+    if (!REDUCED_MOTION) {
+      // Force a reflow so the flash animation restarts on every click.
+      flash.classList.remove('active');
+      void flash.offsetWidth;
+      flash.classList.add('active');
+    }
+  });
+}
 
-if (!REDUCED_MOTION && window.matchMedia('(hover: hover)').matches) {
+function initTilt() {
+  if (REDUCED_MOTION || !CAN_HOVER) return;
+
+  const MAX_TILT_DEG = 4.5;
+  const setTilt = (card, x, y) => {
+    card.style.setProperty('--tilt-x', `${x}deg`);
+    card.style.setProperty('--tilt-y', `${y}deg`);
+  };
+
   document.querySelectorAll('[data-tilt]').forEach((card) => {
     card.addEventListener('pointermove', (event) => {
       const rect = card.getBoundingClientRect();
       const px = (event.clientX - rect.left) / rect.width;
       const py = (event.clientY - rect.top) / rect.height;
-      const tiltY = (px - 0.5) * 4.5;
-      const tiltX = (0.5 - py) * 4.5;
-      card.style.setProperty('--tilt-x', `${tiltX.toFixed(2)}deg`);
-      card.style.setProperty('--tilt-y', `${tiltY.toFixed(2)}deg`);
+      setTilt(card, ((0.5 - py) * MAX_TILT_DEG).toFixed(2), ((px - 0.5) * MAX_TILT_DEG).toFixed(2));
     });
-    card.addEventListener('pointerleave', () => {
-      card.style.setProperty('--tilt-x', '0deg');
-      card.style.setProperty('--tilt-y', '0deg');
-    });
+    card.addEventListener('pointerleave', () => setTilt(card, 0, 0));
   });
 }
 
@@ -159,82 +257,69 @@ if (!REDUCED_MOTION && window.matchMedia('(hover: hover)').matches) {
    2. Vietnam Clock, Discord Lanyard Presence & Spotify Vinyl
    ========================================================= */
 const presenceEls = {
-  avatar: document.getElementById('avatar-image'),
-  decoration: document.getElementById('avatar-decoration'),
-  username: document.getElementById('username'),
-  orb: document.getElementById('status-orb'),
-  statusText: document.getElementById('status-text'),
-  customStatusLine: document.getElementById('custom-status-line'),
-  clock: document.getElementById('vn-clock'),
-  syncPill: document.getElementById('sync-pill'),
-  activityVisual: document.getElementById('activity-visual'),
-  activityFallbackIcon: document.getElementById('activity-fallback-icon'),
-  activityTitle: document.getElementById('activity-title'),
-  activityName: document.getElementById('activity-name'),
-  activityDetail: document.getElementById('activity-detail'),
-  activityTime: document.getElementById('activity-time'),
-  spotifyProgressWrap: document.getElementById('spotify-progress-wrap'),
-  spotifyProgressFill: document.getElementById('spotify-progress-fill'),
-  spotifyElapsed: document.getElementById('spotify-elapsed'),
-  spotifyDuration: document.getElementById('spotify-duration'),
-  vibeBadge: document.getElementById('vibe-badge'),
-  typingName: document.getElementById('profile-typing-name'),
-  cycleDecoBtn: document.getElementById('cycle-decoration-btn'),
+  avatar: byId('avatar-image'),
+  decoration: byId('avatar-decoration'),
+  avatarButton: byId('avatar-wrap'),
+  typingName: byId('profile-typing-name'),
+  username: byId('username'),
+  orb: byId('status-orb'),
+  statusText: byId('status-text'),
+  customStatusLine: byId('custom-status-line'),
+  clock: byId('vn-clock'),
+  syncPill: byId('sync-pill'),
+  activityVisual: byId('activity-visual'),
+  activityFallbackIcon: byId('activity-fallback-icon'),
+  activityTitle: byId('activity-title'),
+  activityName: byId('activity-name'),
+  activityDetail: byId('activity-detail'),
+  activityTime: byId('activity-time'),
+  spotifyProgressWrap: byId('spotify-progress-wrap'),
+  spotifyProgressFill: byId('spotify-progress-fill'),
+  spotifyElapsed: byId('spotify-elapsed'),
+  spotifyDuration: byId('spotify-duration'),
+  vibeBadge: byId('vibe-badge'),
 };
 
-const profileTypingWords = ['RIO🌸', 'Nguyễn Tấn Lực', 'Software Developer'];
+const presenceState = {
+  lastFetchAt: 0,
+  hasError: false,
+  isFetching: false,
+  pendingFetch: false,
+  spotifyTimestamps: null,
+  spotifyArtEl: null,
+};
 
-let lastFetchTimestamp = 0;
-let lastFetchError = false;
-let isFetching = false;
-let pendingFetch = false;
-let currentDecorationIndex = 0;
-let manualDecorationActive = false;
-let activeSpotifyTimestamps = null;
-let spotifyArtEl = null;
-const FETCH_INTERVAL = 4000;
-const FETCH_TIMEOUT = 8000;
-const STALE_THRESHOLD = 12000;
+const decorationState = {
+  index: 0,
+  manual: false,
+  discordUrl: '',
+};
 
-function formatVietnamTime() {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Asia/Ho_Chi_Minh',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: true,
-  }).formatToParts(new Date());
-  const get = (type) => parts.find((part) => part.type === type)?.value || '';
-  return `VN ${get('hour')}:${get('minute')}:${get('second')} ${get('dayPeriod')}`;
-}
+// The first word is replaced by the Discord display name once presence loads.
+const typingWords = [presenceEls.typingName.textContent, 'Nguyễn Tấn Lực', 'Software Developer'];
 
 function updateVietnamClock() {
   presenceEls.clock.textContent = formatVietnamTime();
 }
 
-function updateSyncPill(state) {
-  const pill = presenceEls.syncPill;
-  if (!pill) return;
+function refreshSyncPill() {
+  let state = 'synced';
+  let label = 'Lanyard OK';
 
-  if (state === 'error') {
-    pill.className = 'sync-pill error';
-    pill.textContent = 'lỗi kết nối';
-    return;
+  if (presenceState.hasError) {
+    state = 'error';
+    label = 'lỗi kết nối';
+  } else if (presenceState.lastFetchAt && Date.now() - presenceState.lastFetchAt > STALE_THRESHOLD) {
+    state = 'stale';
+    label = 'chậm phản hồi';
   }
 
-  const elapsed = lastFetchTimestamp ? Date.now() - lastFetchTimestamp : 0;
-  if (lastFetchTimestamp && elapsed > STALE_THRESHOLD) {
-    pill.className = 'sync-pill stale';
-    pill.textContent = 'chậm phản hồi';
-    return;
-  }
-
-  pill.className = 'sync-pill synced';
-  pill.textContent = 'Lanyard OK';
+  presenceEls.syncPill.className = `sync-pill ${state}`;
+  presenceEls.syncPill.textContent = label;
 }
 
-function setStatusClass(status) {
-  const normalized = ['online', 'idle', 'dnd', 'offline'].includes(status) ? status : 'offline';
+function setStatusOrb(status) {
+  const normalized = status in STATUS_LABELS ? status : 'offline';
   presenceEls.orb.className = `status-orb ${normalized}`;
   return normalized;
 }
@@ -244,11 +329,10 @@ function renderStatusPill(status, text) {
 }
 
 function getAvatarUrl(user) {
-  if (!user) return '';
   if (!user.avatar) {
     try {
-      const idx = user.id ? Number((BigInt(user.id) >> 22n) % 6n) : 0;
-      return `https://cdn.discordapp.com/embed/avatars/${idx}.png`;
+      const index = Number((BigInt(user.id) >> 22n) % 6n);
+      return `https://cdn.discordapp.com/embed/avatars/${index}.png`;
     } catch {
       return 'https://cdn.discordapp.com/embed/avatars/0.png';
     }
@@ -258,121 +342,138 @@ function getAvatarUrl(user) {
 }
 
 function getDiscordDecorationUrls(user) {
-  const asset = user?.avatar_decoration_data?.asset;
+  const asset = user.avatar_decoration_data?.asset;
   if (!asset) return [];
-  const normalized = asset.replace(/^avatar-decoration-presets\//, '');
-  const ext = normalized.startsWith('a_') ? 'gif' : 'png';
+  const name = asset.replace(/^avatar-decoration-presets\//, '');
+  const ext = name.startsWith('a_') ? 'gif' : 'png';
+  const base = `https://cdn.discordapp.com/avatar-decoration-presets/${name}`;
   return [
-    `https://cdn.discordapp.com/avatar-decoration-presets/${normalized}.${ext}?size=240&passthrough=true`,
-    `https://cdn.discordapp.com/avatar-decoration-presets/${normalized}.png?size=240&passthrough=true`,
+    `${base}.${ext}?size=240&passthrough=true`,
+    `${base}.png?size=240&passthrough=true`,
   ];
 }
 
 function applyLocalDecoration(index, persist = false) {
-  currentDecorationIndex = (index + DECORATIONS.length) % DECORATIONS.length;
-  const filename = DECORATIONS[currentDecorationIndex];
-  presenceEls.decoration.onerror = null;
-  presenceEls.decoration.src = `./data/decoration/${filename}`;
-  presenceEls.decoration.dataset.source = 'local';
-  if (persist) {
-    try {
-      localStorage.setItem(DECORATION_STORAGE_KEY, filename);
-    } catch {
-      // Ignore storage failures
-    }
-  }
+  decorationState.index = (index + DECORATIONS.length) % DECORATIONS.length;
+  decorationState.discordUrl = '';
+  const filename = DECORATIONS[decorationState.index];
+  const img = presenceEls.decoration;
+  img.onerror = null;
+  img.src = `./data/decoration/${filename}`;
+  img.dataset.source = 'local';
+  if (persist) storage.set(STORAGE_KEYS.decoration, filename);
 }
 
 function cycleDecoration() {
-  manualDecorationActive = true;
-  applyLocalDecoration(currentDecorationIndex + 1, true);
+  decorationState.manual = true;
+  applyLocalDecoration(decorationState.index + 1, true);
 }
 
+/** Shows the user's Discord decoration, falling back through `urls` and then to a local frame. */
 function setDiscordDecoration(urls) {
-  if (manualDecorationActive) return;
+  if (decorationState.manual) return;
+
+  const img = presenceEls.decoration;
   if (!urls.length) {
-    if (presenceEls.decoration.dataset.source !== 'local') {
+    if (img.dataset.source !== 'local') {
       applyLocalDecoration(Math.floor(Math.random() * DECORATIONS.length));
     }
     return;
   }
 
-  let index = 0;
-  presenceEls.decoration.dataset.source = 'discord';
-  presenceEls.decoration.onerror = () => {
-    index += 1;
-    if (urls[index]) {
-      presenceEls.decoration.src = urls[index];
+  if (img.dataset.source === 'discord' && decorationState.discordUrl === urls[0]) return;
+
+  let attempt = 0;
+  decorationState.discordUrl = urls[0];
+  img.dataset.source = 'discord';
+  img.onerror = () => {
+    attempt += 1;
+    if (urls[attempt]) {
+      img.src = urls[attempt];
     } else {
-      applyLocalDecoration(currentDecorationIndex);
+      applyLocalDecoration(decorationState.index);
     }
   };
-  presenceEls.decoration.src = urls[index];
+  img.src = urls[0];
+}
+
+function restoreSavedDecoration() {
+  const savedIndex = DECORATIONS.indexOf(storage.get(STORAGE_KEYS.decoration));
+  if (savedIndex === -1) return;
+  decorationState.manual = true;
+  applyLocalDecoration(savedIndex);
+}
+
+function rotateLocalDecoration() {
+  if (decorationState.manual || presenceEls.decoration.dataset.source === 'discord') return;
+  applyLocalDecoration(decorationState.index + 1);
 }
 
 function getElapsedText(timestamps) {
   if (!timestamps?.start) return '';
-  const elapsed = Math.max(0, Date.now() - timestamps.start);
-  const minutes = Math.floor(elapsed / 60000);
+  const minutes = Math.floor(Math.max(0, Date.now() - timestamps.start) / 60000);
   const hours = Math.floor(minutes / 60);
   return hours ? `Đã chạy ${hours}h ${minutes % 60}m` : `Đã chạy ${minutes}m`;
 }
 
 function renderSpotifyProgress() {
-  if (!activeSpotifyTimestamps?.start || !activeSpotifyTimestamps?.end) {
+  const timestamps = presenceState.spotifyTimestamps;
+  if (!timestamps?.start || !timestamps?.end) {
     presenceEls.spotifyProgressWrap.classList.add('hidden');
     return;
   }
 
-  const total = Math.max(1000, activeSpotifyTimestamps.end - activeSpotifyTimestamps.start);
-  const current = Math.min(total, Math.max(0, Date.now() - activeSpotifyTimestamps.start));
-  const pct = (current / total) * 100;
+  const total = Math.max(1000, timestamps.end - timestamps.start);
+  const current = Math.min(total, Math.max(0, Date.now() - timestamps.start));
 
   presenceEls.spotifyProgressWrap.classList.remove('hidden');
-  presenceEls.spotifyProgressFill.style.width = `${pct.toFixed(1)}%`;
+  presenceEls.spotifyProgressFill.style.width = `${((current / total) * 100).toFixed(1)}%`;
   presenceEls.spotifyElapsed.textContent = formatClockSeconds(current);
   presenceEls.spotifyDuration.textContent = formatClockSeconds(total);
 }
 
 function showActivityFallbackVisual() {
-  if (spotifyArtEl) spotifyArtEl.classList.add('hidden');
+  presenceState.spotifyArtEl?.classList.add('hidden');
   presenceEls.activityFallbackIcon.classList.remove('hidden');
   presenceEls.activityVisual.classList.remove('is-vinyl');
 }
 
-function describeActivity(activities = [], spotifyData = null) {
-  if (spotifyData) {
-    activeSpotifyTimestamps = spotifyData.timestamps || null;
-    if (spotifyData.album_art_url) {
-      if (!spotifyArtEl) {
-        spotifyArtEl = document.createElement('img');
-        spotifyArtEl.alt = 'Spotify album cover';
-        spotifyArtEl.onerror = showActivityFallbackVisual;
-        presenceEls.activityVisual.appendChild(spotifyArtEl);
-      }
-      spotifyArtEl.src = spotifyData.album_art_url;
-      spotifyArtEl.classList.remove('hidden');
-      presenceEls.activityFallbackIcon.classList.add('hidden');
-      presenceEls.activityVisual.classList.add('is-vinyl');
-    } else {
-      showActivityFallbackVisual();
-    }
-    renderSpotifyProgress();
+/** Spinning album-art "vinyl" + progress bar while Spotify is playing. */
+function renderSpotifyVisual(spotify) {
+  presenceState.spotifyTimestamps = spotify?.timestamps || null;
+  renderSpotifyProgress();
 
+  if (!spotify?.album_art_url) {
+    showActivityFallbackVisual();
+    return;
+  }
+
+  if (!presenceState.spotifyArtEl) {
+    const art = document.createElement('img');
+    art.alt = 'Spotify album cover';
+    art.onerror = showActivityFallbackVisual;
+    presenceEls.activityVisual.appendChild(art);
+    presenceState.spotifyArtEl = art;
+  }
+
+  presenceState.spotifyArtEl.src = spotify.album_art_url;
+  presenceState.spotifyArtEl.classList.remove('hidden');
+  presenceEls.activityFallbackIcon.classList.add('hidden');
+  presenceEls.activityVisual.classList.add('is-vinyl');
+}
+
+function describeActivity(activities = [], spotify = null) {
+  if (spotify) {
     return {
       heading: 'SPOTIFY · ĐANG PHÁT',
-      name: spotifyData.song || 'Đang nghe nhạc',
-      detail: [spotifyData.artist, spotifyData.album].filter(Boolean).join(' · ') || 'Đang phát qua Spotify',
+      name: spotify.song || 'Đang nghe nhạc',
+      detail: [spotify.artist, spotify.album].filter(Boolean).join(' · ') || 'Đang phát qua Spotify',
       time: '',
       vibe: 'Music On · Chill',
     };
   }
 
-  activeSpotifyTimestamps = null;
-  renderSpotifyProgress();
-  showActivityFallbackVisual();
-
-  const activity = activities.find((item) => item.type !== 4);
+  const activity = activities.find((item) => item.type !== CUSTOM_STATUS_TYPE);
   if (!activity) {
     return {
       heading: 'ĐANG CHILL',
@@ -383,7 +484,7 @@ function describeActivity(activities = [], spotifyData = null) {
     };
   }
 
-  const label = activityTypes[activity.type] || 'Hoạt động';
+  const label = ACTIVITY_LABELS[activity.type] || 'Hoạt động';
   return {
     heading: label.toUpperCase(),
     name: activity.name || 'Hoạt động',
@@ -402,291 +503,279 @@ function getClientText(data) {
 }
 
 function getCustomStatusText(activities = []) {
-  const custom = activities.find((item) => item.type === 4);
+  const custom = activities.find((item) => item.type === CUSTOM_STATUS_TYPE);
   if (!custom) return '';
-  const emojiText = custom.emoji
-    ? (custom.emoji.id ? `:${custom.emoji.name}:` : custom.emoji.name || '')
-    : '';
-  return [emojiText, custom.state].filter(Boolean).join(' ').trim();
+  const emoji = custom.emoji?.id ? `:${custom.emoji.name}:` : custom.emoji?.name || '';
+  return [emoji, custom.state].filter(Boolean).join(' ').trim();
+}
+
+function renderPresence(data) {
+  const user = data.discord_user;
+  const status = setStatusOrb(data.discord_status);
+  const clientText = getClientText(data);
+  const spotify = data.listening_to_spotify ? data.spotify : null;
+  const activity = describeActivity(data.activities, spotify);
+
+  const displayName = (user.global_name || user.display_name || '').trim();
+  if (displayName) typingWords[0] = displayName;
+
+  presenceEls.username.textContent = user.username || 'lcnguyn06';
+  presenceEls.customStatusLine.textContent = getCustomStatusText(data.activities) || 'Sống chậm, sống thật';
+  renderStatusPill(status, clientText ? `${STATUS_LABELS[status]} · ${clientText}` : STATUS_LABELS[status]);
+
+  const avatarUrl = getAvatarUrl(user);
+  if (presenceEls.avatar.src !== avatarUrl) presenceEls.avatar.src = avatarUrl;
+  setDiscordDecoration(getDiscordDecorationUrls(user));
+
+  renderSpotifyVisual(spotify);
+  presenceEls.activityTitle.textContent = activity.heading;
+  presenceEls.activityName.textContent = activity.name;
+  presenceEls.activityDetail.textContent = activity.detail;
+  presenceEls.activityTime.textContent = activity.time;
+  presenceEls.vibeBadge.textContent = activity.vibe;
+}
+
+function renderPresenceError() {
+  setStatusOrb('offline');
+  renderStatusPill('offline', 'Chưa thể đồng bộ Discord');
+  presenceEls.customStatusLine.textContent = 'Sống chậm thôi';
 }
 
 async function fetchDiscordPresence() {
-  if (!DISCORD_USER_ID || DISCORD_USER_ID === 'YOUR_DISCORD_ID') {
-    setStatusClass('offline');
-    renderStatusPill('offline', 'Chưa kết nối Discord');
-    presenceEls.customStatusLine.textContent = 'Sống chậm thôi';
+  if (presenceState.isFetching) {
+    presenceState.pendingFetch = true;
     return;
   }
 
-  if (isFetching) {
-    pendingFetch = true;
-    return;
-  }
-
-  isFetching = true;
+  presenceState.isFetching = true;
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT);
 
   try {
-    const response = await fetch(`https://api.lanyard.rest/v1/users/${DISCORD_USER_ID}`, {
-      cache: 'no-store',
-      signal: controller.signal,
-    });
+    const response = await fetch(LANYARD_URL, { cache: 'no-store', signal: controller.signal });
     if (!response.ok) throw new Error(`Lanyard HTTP ${response.status}`);
 
     const payload = await response.json();
-    if (!payload.success) throw new Error('Lanyard returned unsuccessful response');
+    if (!payload.success) throw new Error('Lanyard returned an unsuccessful response');
 
-    lastFetchTimestamp = Date.now();
-    lastFetchError = false;
-    updateSyncPill('synced');
-
-    const data = payload.data;
-    const user = data.discord_user;
-    const status = setStatusClass(data.discord_status);
-    const statusLabel = statusLabels[status] || 'Đang offline';
-    const clientText = getClientText(data);
-    const customStatusText = getCustomStatusText(data.activities);
-    const activity = describeActivity(data.activities, data.listening_to_spotify ? data.spotify : null);
-    const avatarUrl = getAvatarUrl(user);
-
-    const resolvedName = (user.global_name || user.display_name || '').trim();
-    if (resolvedName) {
-      profileTypingWords[0] = resolvedName;
-    }
-    presenceEls.username.textContent = user.username || 'lcnguyn06';
-    presenceEls.customStatusLine.textContent = customStatusText || 'Sống chậm, sống thật';
-    renderStatusPill(status, `${statusLabel}${clientText ? ` · ${clientText}` : ''}`);
-    if (avatarUrl && presenceEls.avatar) {
-      presenceEls.avatar.src = avatarUrl;
-    }
-
-    setDiscordDecoration(getDiscordDecorationUrls(user));
-    presenceEls.activityTitle.textContent = activity.heading;
-    presenceEls.activityName.textContent = activity.name;
-    presenceEls.activityDetail.textContent = activity.detail;
-    presenceEls.activityTime.textContent = activity.time;
-    presenceEls.vibeBadge.textContent = activity.vibe;
+    presenceState.lastFetchAt = Date.now();
+    presenceState.hasError = false;
+    renderPresence(payload.data);
   } catch (error) {
     console.warn('Unable to retrieve Discord presence:', error);
-    lastFetchError = true;
-    setStatusClass('offline');
-    renderStatusPill('offline', 'Chưa thể đồng bộ Discord');
-    presenceEls.customStatusLine.textContent = 'Sống chậm thôi';
-    updateSyncPill('error');
+    presenceState.hasError = true;
+    renderPresenceError();
   } finally {
     clearTimeout(timeoutId);
-    isFetching = false;
-    if (pendingFetch) {
-      pendingFetch = false;
+    presenceState.isFetching = false;
+    refreshSyncPill();
+    if (presenceState.pendingFetch) {
+      presenceState.pendingFetch = false;
       fetchDiscordPresence();
     }
   }
 }
 
+/** Typewriter loop over `typingWords`: type, pause, delete, next word. */
 function startProfileNameTyping() {
   const target = presenceEls.typingName;
-  if (!target) return;
-
   let wordIndex = 0;
-  let charIndex = Array.from(profileTypingWords[0]).length;
+  let charIndex = Array.from(typingWords[0]).length;
   let deleting = true;
 
   const tick = () => {
-    const graphemes = Array.from(profileTypingWords[wordIndex] || '');
+    const graphemes = Array.from(typingWords[wordIndex] || '');
     target.textContent = graphemes.slice(0, charIndex).join('');
 
     if (!deleting && charIndex < graphemes.length) {
       charIndex += 1;
       setTimeout(tick, 95);
-      return;
-    }
-
-    if (!deleting) {
+    } else if (!deleting) {
       deleting = true;
       setTimeout(tick, wordIndex === 0 ? 2200 : 1300);
-      return;
-    }
-
-    if (charIndex > 0) {
+    } else if (charIndex > 0) {
       charIndex -= 1;
       setTimeout(tick, 55);
-      return;
+    } else {
+      deleting = false;
+      wordIndex = (wordIndex + 1) % typingWords.length;
+      setTimeout(tick, 220);
     }
-
-    deleting = false;
-    wordIndex = (wordIndex + 1) % profileTypingWords.length;
-    setTimeout(tick, 220);
   };
 
   setTimeout(tick, 1000);
 }
 
-presenceEls.cycleDecoBtn.addEventListener('click', cycleDecoration);
-startProfileNameTyping();
-updateVietnamClock();
-setInterval(() => {
+function initPresence() {
+  presenceEls.avatarButton.addEventListener('click', cycleDecoration);
+  restoreSavedDecoration();
+  startProfileNameTyping();
+
   updateVietnamClock();
-  if (activeSpotifyTimestamps) renderSpotifyProgress();
-}, 1000);
-setInterval(fetchDiscordPresence, FETCH_INTERVAL);
-setInterval(() => {
-  if (!lastFetchTimestamp || isFetching || lastFetchError) return;
-  updateSyncPill('synced');
-}, 2000);
-setInterval(() => {
-  if (manualDecorationActive || presenceEls.decoration.dataset.source === 'discord') return;
-  applyLocalDecoration(currentDecorationIndex + 1);
-}, 5000);
+  setInterval(() => {
+    updateVietnamClock();
+    if (presenceState.spotifyTimestamps) renderSpotifyProgress();
+  }, 1000);
+
+  fetchDiscordPresence();
+  setInterval(fetchDiscordPresence, FETCH_INTERVAL);
+  setInterval(() => {
+    if (presenceState.lastFetchAt && !presenceState.isFetching) refreshSyncPill();
+  }, SYNC_PILL_INTERVAL);
+  setInterval(rotateLocalDecoration, DECORATION_ROTATE_INTERVAL);
+}
 
 /* =========================================================
    3. Birthday Decryption Mini-Game & Countdown
    ========================================================= */
 const bdayEls = {
-  locked: document.getElementById('bday-locked'),
-  unlocked: document.getElementById('bday-unlocked'),
-  attemptsBadge: document.getElementById('bday-attempts-badge'),
-  form: document.getElementById('bday-form'),
-  day: document.getElementById('bday-day'),
-  month: document.getElementById('bday-month'),
-  year: document.getElementById('bday-year'),
-  submit: document.getElementById('bday-submit'),
-  hintBtn: document.getElementById('bday-hint-btn'),
-  feedback: document.getElementById('bday-feedback'),
-  hintsList: document.getElementById('bday-hints'),
-  history: document.getElementById('bday-history'),
-  failedActions: document.getElementById('bday-failed-actions'),
-  retryBtn: document.getElementById('bday-retry-btn'),
-  secretDate: document.getElementById('bday-secret-date'),
-  age: document.getElementById('bday-age'),
-  countdownLabel: document.getElementById('bday-countdown-label'),
-  cdDays: document.getElementById('cd-days'),
-  cdHours: document.getElementById('cd-hours'),
-  cdMins: document.getElementById('cd-mins'),
-  cdSecs: document.getElementById('cd-secs'),
-  secretNote: document.getElementById('bday-secret-note'),
-  celebrateBtn: document.getElementById('bday-celebrate-btn'),
-  replayBtn: document.getElementById('bday-replay-btn'),
-  confettiLayer: document.getElementById('confetti-layer'),
+  locked: byId('bday-locked'),
+  unlocked: byId('bday-unlocked'),
+  attemptsBadge: byId('bday-attempts-badge'),
+  form: byId('bday-form'),
+  inputs: { day: byId('bday-day'), month: byId('bday-month'), year: byId('bday-year') },
+  submit: byId('bday-submit'),
+  hintBtn: byId('bday-hint-btn'),
+  feedback: byId('bday-feedback'),
+  hintsList: byId('bday-hints'),
+  history: byId('bday-history'),
+  failedActions: byId('bday-failed-actions'),
+  retryBtn: byId('bday-retry-btn'),
+  secretDate: byId('bday-secret-date'),
+  age: byId('bday-age'),
+  countdownLabel: byId('bday-countdown-label'),
+  countdown: {
+    days: byId('cd-days'),
+    hours: byId('cd-hours'),
+    mins: byId('cd-mins'),
+    secs: byId('cd-secs'),
+  },
+  secretNote: byId('bday-secret-note'),
+  celebrateBtn: byId('bday-celebrate-btn'),
+  replayBtn: byId('bday-replay-btn'),
+  confettiLayer: byId('confetti-layer'),
 };
 
-let bdayAttemptsLeft = BIRTHDAY_MAX_ATTEMPTS;
-let bdayHintsRevealed = 0;
-let bdayNoteIndex = 0;
-let countdownTimer = null;
+const BIRTHDAY_FIELDS = ['day', 'month', 'year'];
 
-function isValidCalendarDate(day, month, year) {
+const bdayState = {
+  attemptsLeft: BIRTHDAY_MAX_ATTEMPTS,
+  hintsRevealed: 0,
+  noteIndex: 0,
+  countdownTimer: null,
+};
+
+/** Negative if `a` falls earlier in the year than `b`, 0 if same day, positive if later. */
+const compareMonthDay = (a, b) => (a.month - b.month) || (a.day - b.day);
+
+function isValidCalendarDate({ day, month, year }) {
   const probe = new Date(year, month - 1, day);
+  return probe.getFullYear() === year && probe.getMonth() === month - 1 && probe.getDate() === day;
+}
+
+function isValidGuess(guess) {
   return (
-    probe.getFullYear() === year &&
-    probe.getMonth() === month - 1 &&
-    probe.getDate() === day
+    BIRTHDAY_FIELDS.every((field) => Number.isInteger(guess[field])) &&
+    guess.year >= BIRTHDAY_YEAR_RANGE.min &&
+    guess.year <= BIRTHDAY_YEAR_RANGE.max &&
+    isValidCalendarDate(guess)
   );
 }
 
 function evaluateBirthdayField(guess, target, closeRange) {
   if (guess === target) return { status: 'exact', marker: '✓' };
-  const diff = Math.abs(guess - target);
-  const arrow = guess < target ? '↑' : '↓';
-  return { status: diff <= closeRange ? 'close' : 'far', marker: arrow };
+  return {
+    status: Math.abs(guess - target) <= closeRange ? 'close' : 'far',
+    marker: guess < target ? '↑' : '↓',
+  };
 }
 
 function updateAttemptsBadge() {
-  bdayEls.attemptsBadge.textContent = `Còn ${bdayAttemptsLeft}/${BIRTHDAY_MAX_ATTEMPTS} lượt`;
+  bdayEls.attemptsBadge.textContent = `Còn ${bdayState.attemptsLeft}/${BIRTHDAY_MAX_ATTEMPTS} lượt`;
+}
+
+function updateHintButton() {
+  bdayEls.hintBtn.textContent = `Xin hint (${bdayState.hintsRevealed}/${BIRTHDAY_HINTS.length})`;
+  bdayEls.hintBtn.disabled = bdayState.hintsRevealed >= BIRTHDAY_HINTS.length;
 }
 
 function setBirthdayInputsDisabled(disabled) {
-  [bdayEls.day, bdayEls.month, bdayEls.year, bdayEls.submit].forEach((el) => {
+  [...Object.values(bdayEls.inputs), bdayEls.submit].forEach((el) => {
     el.disabled = disabled;
   });
 }
 
-function getVietnamDateParts() {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Ho_Chi_Minh',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(new Date());
-  const num = (type) => Number(parts.find((p) => p.type === type)?.value || 0);
-  return { year: num('year'), month: num('month'), day: num('day') };
+function setCountdown(days, hours, mins, secs) {
+  const { countdown } = bdayEls;
+  countdown.days.textContent = pad2(days);
+  countdown.hours.textContent = pad2(hours);
+  countdown.mins.textContent = pad2(mins);
+  countdown.secs.textContent = pad2(secs);
 }
 
 function updateBirthdayCountdown() {
-  const vnNow = getVietnamDateParts();
-  let age = vnNow.year - BIRTHDAY_TARGET.year;
-  if (vnNow.month < BIRTHDAY_TARGET.month || (vnNow.month === BIRTHDAY_TARGET.month && vnNow.day < BIRTHDAY_TARGET.day)) {
-    age -= 1;
-  }
+  const today = getVietnamDate();
+  const offset = compareMonthDay(today, BIRTHDAY_TARGET);
+
+  const age = today.year - BIRTHDAY_TARGET.year - (offset < 0 ? 1 : 0);
   bdayEls.age.textContent = `Tuổi hiện tại: ${age}`;
 
-  const isBirthdayToday = vnNow.month === BIRTHDAY_TARGET.month && vnNow.day === BIRTHDAY_TARGET.day;
-  if (isBirthdayToday) {
+  if (offset === 0) {
     bdayEls.countdownLabel.textContent = 'Hôm nay là sinh nhật Rio!';
-    bdayEls.cdDays.textContent = '00';
-    bdayEls.cdHours.textContent = '00';
-    bdayEls.cdMins.textContent = '00';
-    bdayEls.cdSecs.textContent = '00';
+    setCountdown(0, 0, 0, 0);
     return;
   }
 
-  let targetYear = vnNow.year;
-  if (vnNow.month > BIRTHDAY_TARGET.month || (vnNow.month === BIRTHDAY_TARGET.month && vnNow.day > BIRTHDAY_TARGET.day)) {
-    targetYear += 1;
-  }
-
-  const targetMonth = String(BIRTHDAY_TARGET.month).padStart(2, '0');
-  const targetDay = String(BIRTHDAY_TARGET.day).padStart(2, '0');
+  const targetYear = today.year + (offset > 0 ? 1 : 0);
+  const targetMonth = pad2(BIRTHDAY_TARGET.month);
+  const targetDay = pad2(BIRTHDAY_TARGET.day);
   const targetMs = Date.parse(`${targetYear}-${targetMonth}-${targetDay}T00:00:00+07:00`);
-  const diffMs = Math.max(0, targetMs - Date.now());
-  const totalSeconds = Math.floor(diffMs / 1000);
-  const days = Math.floor(totalSeconds / 86400);
-  const hours = Math.floor((totalSeconds % 86400) / 3600);
-  const mins = Math.floor((totalSeconds % 3600) / 60);
-  const secs = totalSeconds % 60;
+  const totalSeconds = Math.floor(Math.max(0, targetMs - Date.now()) / 1000);
 
   bdayEls.countdownLabel.textContent = `Đếm ngược tới ${targetDay}/${targetMonth}/${targetYear}`;
-  bdayEls.cdDays.textContent = String(days).padStart(2, '0');
-  bdayEls.cdHours.textContent = String(hours).padStart(2, '0');
-  bdayEls.cdMins.textContent = String(mins).padStart(2, '0');
-  bdayEls.cdSecs.textContent = String(secs).padStart(2, '0');
+  setCountdown(
+    Math.floor(totalSeconds / 86400),
+    Math.floor((totalSeconds % 86400) / 3600),
+    Math.floor((totalSeconds % 3600) / 60),
+    totalSeconds % 60,
+  );
 }
 
 function spawnConfettiBurst() {
-  if (REDUCED_MOTION || !bdayEls.confettiLayer) return;
-  bdayEls.confettiLayer.innerHTML = '';
-  const colors = ['#c8ff2e', '#ff5ca8', '#38f2ff', '#ff7834', '#f6f7fb'];
-  for (let i = 0; i < 24; i += 1) {
+  if (REDUCED_MOTION) return;
+  const layer = bdayEls.confettiLayer;
+  layer.innerHTML = '';
+  for (let i = 0; i < CONFETTI_COUNT; i += 1) {
     const piece = document.createElement('span');
     piece.className = 'confetti-piece';
-    piece.style.left = `${(i / 24) * 100 + Math.random() * 4}%`;
-    piece.style.background = colors[i % colors.length];
+    piece.style.left = `${(i / CONFETTI_COUNT) * 100 + Math.random() * 4}%`;
+    piece.style.background = CONFETTI_COLORS[i % CONFETTI_COLORS.length];
     piece.style.animationDelay = `${Math.random() * 0.25}s`;
-    bdayEls.confettiLayer.appendChild(piece);
     piece.addEventListener('animationend', () => piece.remove(), { once: true });
+    layer.appendChild(piece);
   }
 }
 
 function unlockBirthday(celebrate = false) {
+  const { day, month, year } = BIRTHDAY_TARGET;
   bdayEls.locked.classList.add('hidden');
   bdayEls.unlocked.classList.remove('hidden');
   bdayEls.attemptsBadge.textContent = 'Đã mở khóa';
-  bdayEls.secretDate.textContent = `${String(BIRTHDAY_TARGET.day).padStart(2, '0')} · ${String(BIRTHDAY_TARGET.month).padStart(2, '0')} · ${BIRTHDAY_TARGET.year}`;
+  bdayEls.secretDate.textContent = `${pad2(day)} · ${pad2(month)} · ${year}`;
+
   updateBirthdayCountdown();
-  clearInterval(countdownTimer);
-  countdownTimer = setInterval(updateBirthdayCountdown, 1000);
+  clearInterval(bdayState.countdownTimer);
+  bdayState.countdownTimer = setInterval(updateBirthdayCountdown, 1000);
+
   if (celebrate) spawnConfettiBurst();
-  try {
-    localStorage.setItem(BIRTHDAY_STORAGE_KEY, '1');
-  } catch {
-    // Ignore storage failures
-  }
+  storage.set(STORAGE_KEYS.birthday, '1');
 }
 
 function resetBirthdayGame() {
-  clearInterval(countdownTimer);
-  bdayAttemptsLeft = BIRTHDAY_MAX_ATTEMPTS;
-  bdayHintsRevealed = 0;
+  clearInterval(bdayState.countdownTimer);
+  bdayState.attemptsLeft = BIRTHDAY_MAX_ATTEMPTS;
+  bdayState.hintsRevealed = 0;
+
   bdayEls.unlocked.classList.add('hidden');
   bdayEls.locked.classList.remove('hidden');
   bdayEls.secretDate.textContent = '-- · -- · ----';
@@ -695,218 +784,177 @@ function resetBirthdayGame() {
   bdayEls.hintsList.classList.add('hidden');
   bdayEls.feedback.textContent = '';
   bdayEls.failedActions.classList.add('hidden');
-  bdayEls.hintBtn.disabled = false;
-  bdayEls.hintBtn.textContent = `Xin hint (0/${BIRTHDAY_HINTS.length})`;
   bdayEls.form.reset();
+
   setBirthdayInputsDisabled(false);
+  updateHintButton();
   updateAttemptsBadge();
-  try {
-    localStorage.removeItem(BIRTHDAY_STORAGE_KEY);
-  } catch {
-    // Ignore storage failures
-  }
+  storage.remove(STORAGE_KEYS.birthday);
 }
 
-function renderGuessRow(guess, evalResult) {
+function renderGuessRow(guess, result) {
+  const labels = {
+    day: pad2(guess.day),
+    month: `T${pad2(guess.month)}`,
+    year: String(guess.year),
+  };
+
   const row = document.createElement('div');
   row.className = 'guess-row';
-  const cells = [
-    { label: `${String(guess.day).padStart(2, '0')}`, info: evalResult.day },
-    { label: `T${String(guess.month).padStart(2, '0')}`, info: evalResult.month },
-    { label: `${guess.year}`, info: evalResult.year },
-  ];
-
-  row.innerHTML = cells.map(({ label, info }) => `
-    <span class="guess-chip ${info.status}">
-      <span>${escapeHtml(label)}</span>
-      <span>${info.marker}</span>
+  row.innerHTML = BIRTHDAY_FIELDS.map((field) => `
+    <span class="guess-chip ${result[field].status}">
+      <span>${escapeHtml(labels[field])}</span>
+      <span>${result[field].marker}</span>
     </span>
   `).join('');
 
   bdayEls.history.prepend(row);
 }
 
-bdayEls.form.addEventListener('submit', (event) => {
+function handleBirthdayGuess(event) {
   event.preventDefault();
-  if (bdayAttemptsLeft <= 0) return;
+  if (bdayState.attemptsLeft <= 0) return;
 
-  const guess = {
-    day: Number.parseInt(bdayEls.day.value, 10),
-    month: Number.parseInt(bdayEls.month.value, 10),
-    year: Number.parseInt(bdayEls.year.value, 10),
-  };
+  const guess = Object.fromEntries(
+    BIRTHDAY_FIELDS.map((field) => [field, Number.parseInt(bdayEls.inputs[field].value, 10)]),
+  );
 
-  if (
-    !Number.isInteger(guess.day) ||
-    !Number.isInteger(guess.month) ||
-    !Number.isInteger(guess.year) ||
-    guess.year < BIRTHDAY_YEAR_RANGE.min ||
-    guess.year > BIRTHDAY_YEAR_RANGE.max ||
-    !isValidCalendarDate(guess.day, guess.month, guess.year)
-  ) {
+  if (!isValidGuess(guess)) {
     bdayEls.feedback.textContent = `Ngày tháng năm chưa hợp lệ (năm từ ${BIRTHDAY_YEAR_RANGE.min}–${BIRTHDAY_YEAR_RANGE.max}).`;
     return;
   }
 
-  const evalResult = {
-    day: evaluateBirthdayField(guess.day, BIRTHDAY_TARGET.day, 2),
-    month: evaluateBirthdayField(guess.month, BIRTHDAY_TARGET.month, 1),
-    year: evaluateBirthdayField(guess.year, BIRTHDAY_TARGET.year, 1),
-  };
+  const result = Object.fromEntries(
+    BIRTHDAY_FIELDS.map((field) => [
+      field,
+      evaluateBirthdayField(guess[field], BIRTHDAY_TARGET[field], BIRTHDAY_CLOSE_RANGE[field]),
+    ]),
+  );
+  renderGuessRow(guess, result);
 
-  renderGuessRow(guess, evalResult);
-
-  if (evalResult.day.status === 'exact' && evalResult.month.status === 'exact' && evalResult.year.status === 'exact') {
+  const matchedCount = BIRTHDAY_FIELDS.filter((field) => result[field].status === 'exact').length;
+  if (matchedCount === BIRTHDAY_FIELDS.length) {
     bdayEls.feedback.textContent = 'Chuẩn không cần chỉnh!';
     unlockBirthday(true);
     return;
   }
 
-  bdayAttemptsLeft -= 1;
+  bdayState.attemptsLeft -= 1;
   updateAttemptsBadge();
 
-  if (bdayAttemptsLeft <= 0) {
-    bdayEls.feedback.textContent = 'Hết 6 lượt rồi — bấm "Chơi lại" để thử lại nhé.';
+  if (bdayState.attemptsLeft <= 0) {
+    bdayEls.feedback.textContent = `Hết ${BIRTHDAY_MAX_ATTEMPTS} lượt rồi — bấm "Chơi lại" để thử lại nhé.`;
     setBirthdayInputsDisabled(true);
     bdayEls.failedActions.classList.remove('hidden');
     return;
   }
 
-  const matchedCount = [evalResult.day, evalResult.month, evalResult.year].filter((c) => c.status === 'exact').length;
   bdayEls.feedback.textContent = matchedCount
-    ? `Khớp ${matchedCount}/3 ô rồi — chỉnh nhẹ theo mũi tên nhé.`
+    ? `Khớp ${matchedCount}/${BIRTHDAY_FIELDS.length} ô rồi — chỉnh nhẹ theo mũi tên nhé.`
     : 'Chưa trúng — canh lại theo hướng mũi tên ↑ / ↓.';
-});
-
-bdayEls.hintBtn.addEventListener('click', () => {
-  if (bdayHintsRevealed >= BIRTHDAY_HINTS.length) return;
-  const item = document.createElement('li');
-  item.textContent = BIRTHDAY_HINTS[bdayHintsRevealed];
-  bdayEls.hintsList.appendChild(item);
-  bdayEls.hintsList.classList.remove('hidden');
-  bdayHintsRevealed += 1;
-  bdayEls.hintBtn.textContent = `Xin hint (${bdayHintsRevealed}/${BIRTHDAY_HINTS.length})`;
-  if (bdayHintsRevealed >= BIRTHDAY_HINTS.length) bdayEls.hintBtn.disabled = true;
-});
-
-bdayEls.retryBtn.addEventListener('click', resetBirthdayGame);
-bdayEls.replayBtn.addEventListener('click', resetBirthdayGame);
-bdayEls.celebrateBtn?.addEventListener('click', () => {
-  bdayNoteIndex = (bdayNoteIndex + 1) % BIRTHDAY_NOTES.length;
-  if (bdayEls.secretNote) bdayEls.secretNote.textContent = BIRTHDAY_NOTES[bdayNoteIndex];
-  spawnConfettiBurst();
-});
-
-function restoreSavedDecoration() {
-  try {
-    const savedDeco = localStorage.getItem(DECORATION_STORAGE_KEY);
-    const savedIndex = savedDeco ? DECORATIONS.indexOf(savedDeco) : -1;
-    if (savedIndex !== -1) {
-      manualDecorationActive = true;
-      applyLocalDecoration(savedIndex, false);
-    }
-  } catch {
-    // Ignore storage failures
-  }
 }
 
-restoreSavedDecoration();
-fetchDiscordPresence();
+function revealNextHint() {
+  if (bdayState.hintsRevealed >= BIRTHDAY_HINTS.length) return;
+  const item = document.createElement('li');
+  item.textContent = BIRTHDAY_HINTS[bdayState.hintsRevealed];
+  bdayEls.hintsList.appendChild(item);
+  bdayEls.hintsList.classList.remove('hidden');
+  bdayState.hintsRevealed += 1;
+  updateHintButton();
+}
 
-try {
-  if (localStorage.getItem(BIRTHDAY_STORAGE_KEY) === '1') {
-    unlockBirthday(false);
-  }
-} catch {
-  // Ignore storage failures
+function showNextBirthdayNote() {
+  bdayState.noteIndex = (bdayState.noteIndex + 1) % BIRTHDAY_NOTES.length;
+  bdayEls.secretNote.textContent = BIRTHDAY_NOTES[bdayState.noteIndex];
+  spawnConfettiBurst();
+}
+
+function initBirthday() {
+  bdayEls.form.addEventListener('submit', handleBirthdayGuess);
+  bdayEls.hintBtn.addEventListener('click', revealNextHint);
+  bdayEls.retryBtn.addEventListener('click', resetBirthdayGame);
+  bdayEls.replayBtn.addEventListener('click', resetBirthdayGame);
+  bdayEls.celebrateBtn.addEventListener('click', showNextBirthdayNote);
+
+  if (storage.get(STORAGE_KEYS.birthday) === '1') unlockBirthday(false);
 }
 
 /* =========================================================
    4. Interactive Hobbies Stage, POV Switcher & Contact Copy
    ========================================================= */
-const hobbyTabs = [...document.querySelectorAll('.hobby-tab')];
-const hobbyTitle = document.getElementById('hobby-title');
-const hobbyDesc = document.getElementById('hobby-desc');
-const hobbyExif = document.getElementById('hobby-exif');
-const hobbySpecs = document.getElementById('hobby-specs');
-const hobbyPov = document.getElementById('hobby-pov');
-const hobbyPovBtn = document.getElementById('hobby-pov-btn');
-const copyEmailBtn = document.getElementById('copy-email-btn');
-const copyPhoneBtn = document.getElementById('copy-phone-btn');
+function initHobbies() {
+  const tabs = [...document.querySelectorAll('.hobby-tab')];
+  const title = byId('hobby-title');
+  const desc = byId('hobby-desc');
+  const exif = byId('hobby-exif');
+  const specs = byId('hobby-specs');
+  const pov = byId('hobby-pov');
+  const povBtn = byId('hobby-pov-btn');
 
-let activeHobbyKey = 'badminton';
-let activePovIndex = 0;
+  let activeHobby = HOBBIES[DEFAULT_HOBBY];
+  let povIndex = 0;
 
-function renderHobby(key) {
-  const item = HOBBIES[key];
-  if (!item) return;
-  activeHobbyKey = key;
-  activePovIndex = 0;
+  function renderHobby(key) {
+    const hobby = HOBBIES[key];
+    if (!hobby) return;
+    activeHobby = hobby;
+    povIndex = 0;
 
-  hobbyTabs.forEach((btn) => {
-    const active = btn.dataset.hobby === key;
-    btn.classList.toggle('active', active);
-    btn.setAttribute('aria-selected', String(active));
+    tabs.forEach((tab) => {
+      const isActive = tab.dataset.hobby === key;
+      tab.classList.toggle('active', isActive);
+      tab.setAttribute('aria-selected', String(isActive));
+    });
+
+    title.textContent = hobby.title;
+    desc.textContent = hobby.desc;
+    exif.textContent = hobby.exif;
+    specs.innerHTML = hobby.specs.map((spec) => `<span>${escapeHtml(spec)}</span>`).join('');
+    pov.textContent = hobby.povs[0];
+  }
+
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => renderHobby(tab.dataset.hobby));
   });
 
-  hobbyTitle.textContent = item.title;
-  hobbyDesc.textContent = item.desc;
-  hobbyExif.textContent = item.exif;
-  hobbySpecs.innerHTML = item.specs.map((spec) => `<span>${escapeHtml(spec)}</span>`).join('');
-  hobbyPov.textContent = item.povs[0];
+  povBtn.addEventListener('click', () => {
+    povIndex = (povIndex + 1) % activeHobby.povs.length;
+    pov.textContent = activeHobby.povs[povIndex];
+  });
+
+  renderHobby(DEFAULT_HOBBY);
 }
 
-hobbyTabs.forEach((tab) => {
-  tab.addEventListener('click', () => renderHobby(tab.dataset.hobby));
-});
-
-hobbyPovBtn.addEventListener('click', () => {
-  const item = HOBBIES[activeHobbyKey];
-  if (!item?.povs?.length) return;
-  activePovIndex = (activePovIndex + 1) % item.povs.length;
-  hobbyPov.textContent = item.povs[activePovIndex];
-});
-
-renderHobby('badminton');
-
-function wireCopyButton(button, value) {
-  button?.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(value);
-      button.textContent = 'Đã copy';
-      setTimeout(() => {
-        button.textContent = 'Copy';
-      }, 1400);
-    } catch {
-      button.textContent = 'Lỗi';
-    }
+function initContactCopy() {
+  document.querySelectorAll('[data-copy]').forEach((button) => {
+    button.addEventListener('click', () => copyWithFeedback(button, button.dataset.copy, {
+      success: 'Đã copy',
+      failure: 'Lỗi',
+      resetAfter: 1400,
+    }));
   });
 }
-
-wireCopyButton(copyEmailBtn, 'lucnguyen0562@gmail.com');
-wireCopyButton(copyPhoneBtn, '0562903904');
 
 /* =========================================================
    5. Unity Rich Text Colorizer Modal (HTML-safe Preview)
    ========================================================= */
 const colorTool = {
-  modal: document.getElementById('colorizer-modal'),
-  openBtn: document.getElementById('open-colorizer-btn'),
-  closeBtn: document.getElementById('color-back'),
-  text: document.getElementById('tc-input-text'),
-  effect: document.getElementById('tc-effect'),
-  font: document.getElementById('tc-font'),
-  size: document.getElementById('tc-size'),
-  c1: document.getElementById('tc-color-1'),
-  c2: document.getElementById('tc-color-2'),
-  c3: document.getElementById('tc-color-3'),
-  bold: document.getElementById('tc-bold'),
-  italic: document.getElementById('tc-italic'),
-  word: document.getElementById('tc-word'),
+  modal: byId('colorizer-modal'),
+  openBtn: byId('open-colorizer-btn'),
+  closeBtn: byId('color-back'),
+  text: byId('tc-input-text'),
+  effect: byId('tc-effect'),
+  font: byId('tc-font'),
+  size: byId('tc-size'),
+  colors: [byId('tc-color-1'), byId('tc-color-2'), byId('tc-color-3')],
+  bold: byId('tc-bold'),
+  italic: byId('tc-italic'),
+  word: byId('tc-word'),
   colorLabels: [...document.querySelectorAll('.color-picks label')],
-  preview: document.getElementById('tc-preview'),
-  output: document.getElementById('tc-output'),
-  copy: document.getElementById('tc-copy'),
+  preview: byId('tc-preview'),
+  output: byId('tc-output'),
+  copy: byId('tc-copy'),
 };
 
 function hexToRgb(hex) {
@@ -914,8 +962,8 @@ function hexToRgb(hex) {
   return [0, 2, 4].map((index) => parseInt(value.slice(index, index + 2), 16));
 }
 
-function rgbToHex([r, g, b]) {
-  return [r, g, b]
+function rgbToHex(rgb) {
+  return rgb
     .map((value) => Math.max(0, Math.min(255, Math.round(value))).toString(16).padStart(2, '0'))
     .join('')
     .toUpperCase();
@@ -927,18 +975,16 @@ function hslToRgb(h, s, l) {
   const c = (1 - Math.abs(2 * light - 1)) * sat;
   const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
   const m = light - c / 2;
-  let r = 0;
-  let g = 0;
-  let b = 0;
+  let rgb;
 
-  if (h < 60) [r, g, b] = [c, x, 0];
-  else if (h < 120) [r, g, b] = [x, c, 0];
-  else if (h < 180) [r, g, b] = [0, c, x];
-  else if (h < 240) [r, g, b] = [0, x, c];
-  else if (h < 300) [r, g, b] = [x, 0, c];
-  else [r, g, b] = [c, 0, x];
+  if (h < 60) rgb = [c, x, 0];
+  else if (h < 120) rgb = [x, c, 0];
+  else if (h < 180) rgb = [0, c, x];
+  else if (h < 240) rgb = [0, x, c];
+  else if (h < 300) rgb = [x, 0, c];
+  else rgb = [c, 0, x];
 
-  return [(r + m) * 255, (g + m) * 255, (b + m) * 255];
+  return rgb.map((value) => (value + m) * 255);
 }
 
 function lerpColor(start, end, step, total) {
@@ -949,75 +995,66 @@ function lerpColor(start, end, step, total) {
 function lerpThreeStop(start, mid, end, index, total) {
   const half = Math.max(1, Math.floor((total - 1) / 2));
   return index <= half
-    ? rgbToHex(lerpColor(start, mid, index, half + 1))
-    : rgbToHex(lerpColor(mid, end, index - half, total - half));
+    ? lerpColor(start, mid, index, half + 1)
+    : lerpColor(mid, end, index - half, total - half);
 }
 
-function colorAt(index, total, effect) {
-  const first = hexToRgb(colorTool.c1.value);
-  const mid = hexToRgb(colorTool.c2.value);
-  const last = hexToRgb(colorTool.c3.value);
-
-  if (effect === 'solid') return rgbToHex(first);
-  if (effect === 'rainbow') {
-    const hue = Math.round((index / Math.max(1, total)) * 300);
-    return rgbToHex(hslToRgb(hue, 100, 62));
+/** Hex color (no '#') for the `index`-th visible token out of `total`. */
+function colorAt(index, total, effect, [first, mid, last]) {
+  switch (effect) {
+    case 'solid':
+      return rgbToHex(first);
+    case 'random':
+      return rgbToHex([Math.random() * 255, Math.random() * 255, Math.random() * 255]);
+    case 'rainbow':
+      return rgbToHex(hslToRgb(Math.round((index / Math.max(1, total)) * 300), 100, 62));
+    case 'three':
+      return rgbToHex(lerpThreeStop(first, mid, last, index, total));
+    case 'mirror':
+      return rgbToHex(lerpThreeStop(first, mid, first, index, total));
+    default:
+      return rgbToHex(lerpColor(first, last, index, total));
   }
-  if (effect === 'three') return lerpThreeStop(first, mid, last, index, total);
-  if (effect === 'mirror') return lerpThreeStop(first, mid, first, index, total);
-  return rgbToHex(lerpColor(first, last, index, total));
 }
 
-function updateColorPickState() {
-  const effect = colorTool.effect.value;
-  const enabledMap = {
-    two: [true, false, true],
-    mirror: [true, true, false],
-    three: [true, true, true],
-    solid: [true, false, false],
-    random: [false, false, false],
-    rainbow: [false, false, false],
-  };
-  const enabled = enabledMap[effect] || [true, true, true];
-
+function updateColorPickState(effect) {
+  const enabled = COLOR_PICKS_BY_EFFECT[effect] || [true, true, true];
   colorTool.colorLabels.forEach((label, index) => {
     label.classList.toggle('disabled', !enabled[index]);
-    const input = label.querySelector('input');
-    if (input) input.disabled = !enabled[index];
+    colorTool.colors[index].disabled = !enabled[index];
   });
 
-  colorTool.word.closest('label')?.classList.toggle('disabled', effect !== 'random');
-  colorTool.word.disabled = effect !== 'random';
+  const wordModeAvailable = effect === 'random';
+  colorTool.word.disabled = !wordModeAvailable;
+  colorTool.word.closest('label').classList.toggle('disabled', !wordModeAvailable);
 }
 
 function buildUnityRichText() {
-  updateColorPickState();
-  const raw = colorTool.text.value || '';
   const effect = colorTool.effect.value;
+  updateColorPickState(effect);
+
+  const raw = colorTool.text.value;
+  const palette = colorTool.colors.map((input) => hexToRgb(input.value));
   const tokens = effect === 'random' && colorTool.word.checked ? raw.split(/(\s+)/) : Array.from(raw);
-  const visibleTokens = tokens.filter((token) => token.trim()).length || raw.length || 1;
+  const visibleCount = tokens.filter((token) => token.trim()).length || 1;
   let visibleIndex = 0;
   let html = '';
   let rich = '';
 
   tokens.forEach((token) => {
     if (!token.trim()) {
-      const safeSpace = escapeHtml(token);
-      html += safeSpace;
+      html += escapeHtml(token);
       rich += token;
       return;
     }
-
-    const color = effect === 'random'
-      ? rgbToHex([Math.random() * 255, Math.random() * 255, Math.random() * 255])
-      : colorAt(visibleIndex, visibleTokens, effect);
-
+    const color = colorAt(visibleIndex, visibleCount, effect, palette);
     html += `<span style="color:#${color}">${escapeHtml(token)}</span>`;
     rich += `<color=#${color}>${token}</color>`;
     visibleIndex += 1;
   });
 
   if (colorTool.font.value) {
+    // Unity has no rich-text font tag, so the font only affects the preview.
     html = `<span style="font-family:${escapeHtml(colorTool.font.value)}">${html}</span>`;
   }
   if (colorTool.size.value !== '0') {
@@ -1048,33 +1085,35 @@ function closeColorizerModal() {
   colorTool.modal.classList.add('hidden');
 }
 
-colorTool.openBtn.addEventListener('click', openColorizerModal);
-colorTool.closeBtn.addEventListener('click', closeColorizerModal);
-colorTool.modal.addEventListener('click', (event) => {
-  if (event.target === colorTool.modal) closeColorizerModal();
-});
-document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && !colorTool.modal.classList.contains('hidden')) {
-    closeColorizerModal();
-  }
-});
-
-['input', 'change'].forEach((type) => {
-  ['text', 'effect', 'font', 'size', 'c1', 'c2', 'c3', 'bold', 'italic', 'word'].forEach((key) => {
-    colorTool[key]?.addEventListener(type, buildUnityRichText);
+function initColorizer() {
+  colorTool.openBtn.addEventListener('click', openColorizerModal);
+  colorTool.closeBtn.addEventListener('click', closeColorizerModal);
+  colorTool.modal.addEventListener('click', (event) => {
+    if (event.target === colorTool.modal) closeColorizerModal();
   });
-});
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !colorTool.modal.classList.contains('hidden')) closeColorizerModal();
+  });
 
-colorTool.copy.addEventListener('click', async () => {
-  try {
-    await navigator.clipboard.writeText(colorTool.output.value);
-    colorTool.copy.textContent = 'Đã copy!';
-    setTimeout(() => {
-      colorTool.copy.textContent = 'Copy Unity Rich Text';
-    }, 1200);
-  } catch {
-    colorTool.copy.textContent = 'Không thể copy tự động';
-  }
-});
+  // Every control in the modal fires `input`, so one delegated listener covers them all.
+  colorTool.modal.addEventListener('input', buildUnityRichText);
 
-buildUnityRichText();
+  colorTool.copy.addEventListener('click', () => copyWithFeedback(colorTool.copy, colorTool.output.value, {
+    success: 'Đã copy!',
+    failure: 'Không thể copy tự động',
+    resetAfter: 1200,
+  }));
+
+  buildUnityRichText();
+}
+
+/* =========================================================
+   Boot
+   ========================================================= */
+initCameraFilter();
+initTilt();
+initPresence();
+initBirthday();
+initHobbies();
+initContactCopy();
+initColorizer();

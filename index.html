@@ -97,24 +97,14 @@
 
             <div class="hero-body">
               <div class="hero-identity-row">
-                <div id="avatar-wrap" class="avatar-wrap">
-                  <img id="avatar-image" class="avatar-image" src="https://cdn.discordapp.com/embed/avatars/0.png" alt="Ảnh đại diện Discord" />
-                  <img id="avatar-decoration" class="avatar-decoration" src="./data/decoration/anime-nani.png"
-                    alt="Khung trang trí avatar" />
-                  <span id="status-orb" class="status-orb offline" aria-label="Trạng thái Discord"></span>
-                </div>
+                <button id="avatar-wrap" class="avatar-wrap" type="button" title="Bấm để đổi khung avatar" aria-label="Đổi khung avatar tiếp theo">
+                  <img id="avatar-image" class="avatar-image" src="https://cdn.discordapp.com/embed/avatars/0.png" alt="" />
+                  <img id="avatar-decoration" class="avatar-decoration" src="./data/decoration/anime-nani.png" alt="" />
+                  <span id="status-orb" class="status-orb offline" aria-hidden="true"></span>
+                </button>
 
                 <div class="identity-meta">
-                  <div class="identity-title-line">
-                    <h1 id="display-name"><span id="profile-typing-name">リオ🌸</span><span class="typing-caret" aria-hidden="true">|</span></h1>
-                    <button id="cycle-decoration-btn" class="deco-cycle-btn" type="button" title="Đổi khung avatar" aria-label="Đổi khung avatar tiếp theo">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-                        <circle cx="12" cy="13" r="4" />
-                      </svg>
-                      <span>Đổi khung</span>
-                    </button>
-                  </div>
+                  <h1 id="display-name"><span id="profile-typing-name">リオ🌸</span><span class="typing-caret" aria-hidden="true">|</span></h1>
                   <p class="username">@<span id="username">lcnguyn06</span> <span class="alias-sep">·</span> <span class="alias-tag">リオ🌸</span></p>
                   <p class="role-line">Software Developer · Trung Mỹ Tây, Hồ Chí Minh</p>
                 </div>
@@ -378,7 +368,7 @@
                   </svg>
                   <span>lucnguyen0562@gmail.com</span>
                 </a>
-                <button id="copy-email-btn" class="copy-mini-btn" type="button">Copy</button>
+                <button id="copy-email-btn" class="copy-mini-btn" type="button" data-copy="lucnguyen0562@gmail.com">Copy</button>
               </div>
               <div class="direct-row">
                 <a id="phone-link" href="tel:0562903904">
@@ -387,7 +377,7 @@
                   </svg>
                   <span>0562 903 904</span>
                 </a>
-                <button id="copy-phone-btn" class="copy-mini-btn" type="button">Copy</button>
+                <button id="copy-phone-btn" class="copy-mini-btn" type="button" data-copy="0562903904">Copy</button>
               </div>
             </div>
           </section>
