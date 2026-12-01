@@ -12,10 +12,10 @@ const FETCH_TIMEOUT = 8000;
 const STALE_THRESHOLD = 12000;
 const SYNC_PILL_INTERVAL = 2000;
 const DECORATION_ROTATE_INTERVAL = 5000;
+const NOTE_ROTATE_INTERVAL = 7000;
 
 const STORAGE_KEYS = {
   birthday: 'rio_birthday_unlocked_v1',
-  decoration: 'rio_decoration_v1',
 };
 
 const BIRTHDAY_TARGET = { day: 29, month: 12, year: 2006 };
@@ -289,10 +289,14 @@ const presenceState = {
   spotifyArtEl: null,
 };
 
+/**
+ * Avatar frames rotate automatically. Slot 0 is the user's Discord decoration
+ * (when they have one), followed by the local frames in DECORATIONS.
+ */
 const decorationState = {
   index: 0,
-  manual: false,
-  discordUrl: '',
+  discordUrls: [],
+  timer: null,
 };
 
 // The first word is replaced by the Discord display name once presence loads.
@@ -353,60 +357,48 @@ function getDiscordDecorationUrls(user) {
   ];
 }
 
-function applyLocalDecoration(index, persist = false) {
-  decorationState.index = (index + DECORATIONS.length) % DECORATIONS.length;
-  decorationState.discordUrl = '';
-  const filename = DECORATIONS[decorationState.index];
-  const img = presenceEls.decoration;
-  img.onerror = null;
-  img.src = `./data/decoration/${filename}`;
-  img.dataset.source = 'local';
-  if (persist) storage.set(STORAGE_KEYS.decoration, filename);
-}
+const hasDiscordDecoration = () => decorationState.discordUrls.length > 0;
 
-function cycleDecoration() {
-  decorationState.manual = true;
-  applyLocalDecoration(decorationState.index + 1, true);
-}
-
-/** Shows the user's Discord decoration, falling back through `urls` and then to a local frame. */
-function setDiscordDecoration(urls) {
-  if (decorationState.manual) return;
+function showDecoration(index) {
+  const offset = hasDiscordDecoration() ? 1 : 0;
+  const count = DECORATIONS.length + offset;
+  decorationState.index = (index + count) % count;
 
   const img = presenceEls.decoration;
-  if (!urls.length) {
-    if (img.dataset.source !== 'local') {
-      applyLocalDecoration(Math.floor(Math.random() * DECORATIONS.length));
-    }
+  if (offset && decorationState.index === 0) {
+    // Try each Discord CDN url in turn; if all fail, skip to the next frame.
+    const urls = decorationState.discordUrls;
+    let attempt = 0;
+    img.onerror = () => {
+      attempt += 1;
+      if (urls[attempt]) img.src = urls[attempt];
+      else showDecoration(decorationState.index + 1);
+    };
+    img.src = urls[0];
     return;
   }
 
-  if (img.dataset.source === 'discord' && decorationState.discordUrl === urls[0]) return;
-
-  let attempt = 0;
-  decorationState.discordUrl = urls[0];
-  img.dataset.source = 'discord';
-  img.onerror = () => {
-    attempt += 1;
-    if (urls[attempt]) {
-      img.src = urls[attempt];
-    } else {
-      applyLocalDecoration(decorationState.index);
-    }
-  };
-  img.src = urls[0];
+  img.onerror = null;
+  img.src = `./data/decoration/${DECORATIONS[decorationState.index - offset]}`;
 }
 
-function restoreSavedDecoration() {
-  const savedIndex = DECORATIONS.indexOf(storage.get(STORAGE_KEYS.decoration));
-  if (savedIndex === -1) return;
-  decorationState.manual = true;
-  applyLocalDecoration(savedIndex);
+function startDecorationRotation() {
+  clearInterval(decorationState.timer);
+  decorationState.timer = setInterval(() => showDecoration(decorationState.index + 1), DECORATION_ROTATE_INTERVAL);
 }
 
-function rotateLocalDecoration() {
-  if (decorationState.manual || presenceEls.decoration.dataset.source === 'discord') return;
-  applyLocalDecoration(decorationState.index + 1);
+/** Avatar click: jump to the next frame and restart the auto-rotation timer. */
+function cycleDecoration() {
+  showDecoration(decorationState.index + 1);
+  startDecorationRotation();
+}
+
+/** Keeps the Discord decoration slot in sync; shows it right away when it first appears or changes. */
+function setDiscordDecoration(urls) {
+  if (urls[0] === decorationState.discordUrls[0]) return;
+  decorationState.discordUrls = urls;
+  showDecoration(0);
+  startDecorationRotation();
 }
 
 function getElapsedText(timestamps) {
@@ -608,7 +600,7 @@ function startProfileNameTyping() {
 
 function initPresence() {
   presenceEls.avatarButton.addEventListener('click', cycleDecoration);
-  restoreSavedDecoration();
+  startDecorationRotation();
   startProfileNameTyping();
 
   updateVietnamClock();
@@ -622,7 +614,6 @@ function initPresence() {
   setInterval(() => {
     if (presenceState.lastFetchAt && !presenceState.isFetching) refreshSyncPill();
   }, SYNC_PILL_INTERVAL);
-  setInterval(rotateLocalDecoration, DECORATION_ROTATE_INTERVAL);
 }
 
 /* =========================================================
@@ -663,6 +654,7 @@ const bdayState = {
   hintsRevealed: 0,
   noteIndex: 0,
   countdownTimer: null,
+  noteTimer: null,
 };
 
 /** Negative if `a` falls earlier in the year than `b`, 0 if same day, positive if later. */
@@ -767,12 +759,15 @@ function unlockBirthday(celebrate = false) {
   clearInterval(bdayState.countdownTimer);
   bdayState.countdownTimer = setInterval(updateBirthdayCountdown, 1000);
 
+  startNoteRotation();
+
   if (celebrate) spawnConfettiBurst();
   storage.set(STORAGE_KEYS.birthday, '1');
 }
 
 function resetBirthdayGame() {
   clearInterval(bdayState.countdownTimer);
+  clearInterval(bdayState.noteTimer);
   bdayState.attemptsLeft = BIRTHDAY_MAX_ATTEMPTS;
   bdayState.hintsRevealed = 0;
 
@@ -866,8 +861,24 @@ function revealNextHint() {
 
 function showNextBirthdayNote() {
   bdayState.noteIndex = (bdayState.noteIndex + 1) % BIRTHDAY_NOTES.length;
-  bdayEls.secretNote.textContent = BIRTHDAY_NOTES[bdayState.noteIndex];
+  const note = bdayEls.secretNote;
+  note.textContent = BIRTHDAY_NOTES[bdayState.noteIndex];
+  // Restart the fade-in animation for every new note.
+  note.classList.remove('note-in');
+  void note.offsetWidth;
+  note.classList.add('note-in');
+}
+
+function startNoteRotation() {
+  clearInterval(bdayState.noteTimer);
+  bdayState.noteTimer = setInterval(showNextBirthdayNote, NOTE_ROTATE_INTERVAL);
+}
+
+/** Celebrate button: confetti + next note, then restart the auto-rotation timer. */
+function celebrateBirthday() {
+  showNextBirthdayNote();
   spawnConfettiBurst();
+  startNoteRotation();
 }
 
 function initBirthday() {
@@ -875,7 +886,7 @@ function initBirthday() {
   bdayEls.hintBtn.addEventListener('click', revealNextHint);
   bdayEls.retryBtn.addEventListener('click', resetBirthdayGame);
   bdayEls.replayBtn.addEventListener('click', resetBirthdayGame);
-  bdayEls.celebrateBtn.addEventListener('click', showNextBirthdayNote);
+  bdayEls.celebrateBtn.addEventListener('click', celebrateBirthday);
 
   if (storage.get(STORAGE_KEYS.birthday) === '1') unlockBirthday(false);
 }

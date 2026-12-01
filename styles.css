@@ -1178,6 +1178,10 @@ h1 {
   color: #ebffad;
 }
 
+.bday-secret-note.note-in {
+  animation: noteIn 0.45s ease-out;
+}
+
 .bday-unlock-footer {
   display: flex;
   align-items: center;
@@ -1639,6 +1643,17 @@ h1 {
 
 @keyframes caretBlink {
   50% { opacity: 0; }
+}
+
+@keyframes noteIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 @keyframes shutterFlash {
